@@ -243,7 +243,7 @@ surrogates_report['block_length_follows_window'] = (
 state.val_window_size_input.set("150")
 settle()
 state.val_checkbox_average_windows.set(True)
-widgets['segmented_surrogate_measure']._buttons_dict["r at lag 0"].invoke()
+widgets['segmented_surrogate_measure']._buttons_dict["mean r at lag 0"].invoke()
 settle()
 surrogates_report['ruled_out'] = surrogate_state()
 surrogates_report['ruled_out']['problem'] = state.val_surrogate_problem.get()

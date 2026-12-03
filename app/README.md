@@ -170,7 +170,7 @@ A correlation file has one table per sheet, with column names in the first row, 
 
 Batch also writes **`BioSync_<wcc|scc>_summary.xlsx`**, to compare dyads without opening each file:
 
-- `dyads`: one row per dyad folder: `dyad`, `status` (`ok` or `failed`), `note` (why it failed, or e.g. which files were used), `file_a`, `file_b`, then the dyad's values. Windowed: `windows`, `mean_r`, `mean_abs_r`, `mean_abs_r_max`, `r_at_lag_0` (the measures of the Surrogates tab), DFA α and the KPSS shares. Standard: `r_max` and `tau_max` (the largest correlation with its sign, and its lag), `mean_r`, `mean_abs_r`, `r_at_lag_0`, DFA α and the KPSS p.
+- `dyads`: one row per dyad folder: `dyad`, `status` (`ok` or `failed`), `note` (why it failed, or e.g. which files were used), `file_a`, `file_b`, then the dyad's values. Windowed: `windows`, `mean_r`, `mean_abs_r`, `mean_abs_r_max`, `mean_r_at_lag_0` (the measures of the Surrogates tab), DFA α and the KPSS shares. Standard: `r_max` and `tau_max` (the largest correlation with its sign, and its lag), `mean_r`, `mean_abs_r`, `mean_r_at_lag_0`, DFA α and the KPSS p.
 - `metadata`: the settings of the run, and how many dyads were processed and failed.
 - `columns`: what each column means, and why a column is empty, e.g. `mean_abs_r_max` with "average windows".
 
@@ -213,14 +213,14 @@ One number per dyad, pair or surrogate:
 - **mean r** (default): the average correlation over all windows and lags.
 - **mean |r|**: the average correlation over all windows and lags, without its sign, so that positive and negative coupling don't cancel out. Strangers also have a mean |r| above 0, which the surrogates share. Not available with "average windows", which averages the signed correlations first.
 - **mean |r_max|**: the strongest correlation at any lag in each window, without its sign, averaged over the windows. It is high even for strangers, which the surrogates share, so the comparison is fair, but it can be less sensitive. Not available with "average windows".
-- **r at lag 0**: the correlation without delay, averaged over the windows. Not available with "average windows", or when the lag filter leaves out lag 0.
+- **mean r at lag 0**: the correlation without delay, averaged over the windows. Not available with "average windows", or when the lag filter leaves out lag 0.
 
 ### One-sided or two-sided
 
 The app decides this from the measure and settings, so it can't be chosen after seeing the result:
 
 - **One-sided (real higher):** mean |r| and mean |r_max|, and every measure when "absolute correlation values" is on, because coupling can only make these values higher.
-- **Two-sided:** mean r and r at lag 0 of signed correlations, because coupling can also be negative. p is twice the smaller one-sided p, at most 1. Welch's t-test is always two-sided.
+- **Two-sided:** mean r and mean r at lag 0 of signed correlations, because coupling can also be negative. p is twice the smaller one-sided p, at most 1. Welch's t-test is always two-sided.
 
 ### Results
 
@@ -277,7 +277,7 @@ Run all of them before a commit. Figures are saved at a low resolution in the te
 | `analysis.py` | `AnalysisConfig` and `analyze_dyad`: the pipeline shared by the GUI, batch and surrogate tests, so that they can't give different results. |
 | `signal_processing.py` | Resampling and alignment of raw IBI / EDA signals (`preprocess_dyad`). |
 | `cross_correlation.py` | `windowed_cross_correlation` and `standard_cross_correlation` algorithms. The windowed one computes many windows at once, and a test checks that it matches the original window-by-window computation exactly. |
-| `measures.py` | The number each dyad contributes to a random-pair or surrogate test: mean r, mean \|r\|, mean \|r_max\| or r at lag 0 (`dyad_measure`), and which settings rule one out (`measure_problem`). |
+| `measures.py` | The number each dyad contributes to a random-pair or surrogate test: mean r, mean \|r\|, mean \|r_max\| or mean r at lag 0 (`dyad_measure`), and which settings rule one out (`measure_problem`). |
 | `surrogates.py` | Tests that compare real dyads with surrogates, in which coupling can't exist. `surrogate_analysis` runs any of the three methods and returns a `SurrogateResult`: re-paired people (`repaired_pair_test`), shuffled blocks of partner B's signal (`block_shuffle_test`, which also gives a p-value for each dyad), and random pairs with Welch's t-test (`welch_random_pair_test`, the test of earlier versions, which draws pairs exactly as they did). Each reads every recording once, and leaves files without the selected sheet out of random pairs. It also has what the Surrogates tab shows before a run (`plan_summary`, `choice_problem`, `folder_overview`). |
 | `stationarity.py` | KPSS test of level stationarity (`kpss_p_values`, `window_p_values`), and what the Correlation tab shows (`signal_stationarity`, `format_stationarity`). Vectorised over windows; the same values as statsmodels, which isn't a dependency. |
 | `dfa.py` | Detrended Fluctuation Analysis — `dfa`, `dfa_wxcorr`, `dfa_wxcorr_window_averages`. `analysis.py` decides which series it runs on. |

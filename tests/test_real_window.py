@@ -79,7 +79,7 @@ def test_surrogates_tab_shows_what_the_choices_need(report):
 def test_surrogate_choices_in_order(report):
     assert report['surrogates']['buttons'] == {
         'segmented_surrogate_method': ["Shuffled blocks", "Re-paired people"],
-        'segmented_surrogate_measure': ["mean r", "mean |r|", "mean |r_max|", "r at lag 0"],
+        'segmented_surrogate_measure': ["mean r", "mean |r|", "mean |r_max|", "mean r at lag 0"],
     }
 
 
@@ -91,9 +91,9 @@ def test_a_measure_the_settings_rule_out_is_named_and_blocks_the_run(report):
     ruled_out, allowed = report['surrogates']['ruled_out'], report['surrogates']['allowed_again']
     assert ruled_out['problem_shown'] and not ruled_out['run_enabled'] and ruled_out['plan'] == ""
     assert ruled_out['problem'] == (
-        "Can't compare r at lag 0: it needs a correlation for each lag, and 'average windows' is on."
+        "Can't compare mean r at lag 0: it needs a correlation for each lag, and 'average windows' is on."
     )
-    assert not allowed['problem_shown'] and "r at lag 0" in allowed['plan']
+    assert not allowed['problem_shown'] and "mean r at lag 0" in allowed['plan']
 
 
 def test_surrogates_tab_keeps_the_panel_width(report):

@@ -9,7 +9,7 @@ from cross_correlation import mean_ignoring_flat_windows
 MEAN_R = 'mean r'
 MEAN_ABS_R = 'mean |r|'
 MEAN_ABS_R_MAX = 'mean |r_max|'
-R_AT_LAG_0 = 'r at lag 0'
+R_AT_LAG_0 = 'mean r at lag 0'
 MEASURES = (MEAN_R, MEAN_ABS_R, MEAN_ABS_R_MAX, R_AT_LAG_0)
 
 
@@ -42,7 +42,7 @@ def dyad_measure(corr_data, config, measure):
         mean r:       the mean of every correlation, over all windows and lags
         mean |r|:     the mean of every correlation without its sign, over all windows and lags
         mean |r_max|: the mean over windows of the strongest correlation at any lag, without its sign
-        r at lag 0:   the mean over windows of the correlation without delay
+        mean r at lag 0: the mean over windows of the correlation without delay
     Raises ValueError if measure_problem names a problem.
     """
     problem = measure_problem(measure, config)

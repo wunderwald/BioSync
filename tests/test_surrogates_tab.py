@@ -39,9 +39,9 @@ def _config(**overrides):
 @pytest.mark.parametrize("choice, config, expected", [
     (SurrogateChoice(REPAIRED, MEAN_R, 1000), _config(), None),
     (SurrogateChoice(REPAIRED, R_AT_LAG_0, 1000), _config(average_windows=True),
-     "Can't compare r at lag 0: it needs a correlation for each lag, and 'average windows' is on."),
+     "Can't compare mean r at lag 0: it needs a correlation for each lag, and 'average windows' is on."),
     (SurrogateChoice(BLOCKS, R_AT_LAG_0, 1000, 150), _config(use_lag_filter=True, lag_filter_min=2, lag_filter_max=9),
-     "Can't compare r at lag 0: the lag filter leaves out lag 0."),
+     "Can't compare mean r at lag 0: the lag filter leaves out lag 0."),
     (SurrogateChoice(WELCH, MEAN_R, 1), _config(), "The t-test needs at least 2 random pairs."),
     (SurrogateChoice(REPAIRED, MEAN_R, 0), _config(), "At least one surrogate is needed."),
     (SurrogateChoice(BLOCKS, MEAN_R, 1000, 0), _config(), "Enter a block length."),
@@ -355,7 +355,7 @@ def test_a_problem_stops_the_run_before_it_starts(run, tmp_path, monkeypatch):
     callbacks.handle_run_surrogate_button()
     assert run.val_job_running.get() is False
     assert run.dialogs == [("showwarning", "Can't run the surrogate analysis",
-                            "Can't compare r at lag 0: it needs a correlation for each lag, and 'average windows' is on.")]
+                            "Can't compare mean r at lag 0: it needs a correlation for each lag, and 'average windows' is on.")]
     assert run.dat_surrogate_run['result'] is None
 
 

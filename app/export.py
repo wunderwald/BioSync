@@ -230,7 +230,7 @@ def export_sxcorr_data(file_path, params):
 # BATCH SUMMARY: one row per dyad, so that dyads can be compared without opening each file
 # ---------------------------------------------------------------------------
 
-SUMMARY_MEASURES = {MEAN_R: 'mean_r', MEAN_ABS_R: 'mean_abs_r', MEAN_ABS_R_MAX: 'mean_abs_r_max', R_AT_LAG_0: 'r_at_lag_0'}
+SUMMARY_MEASURES = {MEAN_R: 'mean_r', MEAN_ABS_R: 'mean_abs_r', MEAN_ABS_R_MAX: 'mean_abs_r_max', R_AT_LAG_0: 'mean_r_at_lag_0'}
 
 SUMMARY_DESCRIPTIONS = {
     'dyad': "the dyad folder",
@@ -242,7 +242,7 @@ SUMMARY_DESCRIPTIONS = {
     'mean_r': "mean of all correlations, over windows and lags",
     'mean_abs_r': "mean of all correlations without their sign",
     'mean_abs_r_max': "mean over windows of the strongest correlation at any lag, without its sign",
-    'r_at_lag_0': "mean over windows of the correlation without delay",
+    'mean_r_at_lag_0': "mean over windows of the correlation without delay",
     'dfa_alpha_a': "DFA alpha of A's input signal", 'dfa_alpha_b': "DFA alpha of B's input signal",
     'dfa_alpha_correlations_over_time': "DFA alpha of the windowed correlations over time",
     'kpss_stationary_share_a': f"share of A's windows with KPSS p >= {KPSS_ALPHA}",
@@ -257,7 +257,7 @@ def summary_columns(config):
     if config.windowed:
         return first + ['windows', *SUMMARY_MEASURES.values(), 'dfa_alpha_a', 'dfa_alpha_b',
                         'dfa_alpha_correlations_over_time', 'kpss_stationary_share_a', 'kpss_stationary_share_b']
-    return first + ['r_max', 'tau_max', 'mean_r', 'mean_abs_r', 'r_at_lag_0', 'dfa_alpha_a', 'dfa_alpha_b',
+    return first + ['r_max', 'tau_max', 'mean_r', 'mean_abs_r', 'mean_r_at_lag_0', 'dfa_alpha_a', 'dfa_alpha_b',
                     'kpss_p_a', 'kpss_p_b']
 
 

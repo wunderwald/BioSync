@@ -46,7 +46,7 @@ def test_windowed_summary_has_a_row_per_dyad_with_the_values_of_its_file(dirs):
         assert row['mean_r'] == pytest.approx(np.mean(correlations))
         assert row['mean_abs_r'] == pytest.approx(np.mean(np.abs(correlations)))
         assert row['mean_abs_r_max'] == pytest.approx(np.mean(np.abs(read_column(dyad_file, "windows", "r_max"))))
-        assert row['r_at_lag_0'] == pytest.approx(np.mean(correlations[:, lag_0 - 1]))
+        assert row['mean_r_at_lag_0'] == pytest.approx(np.mean(correlations[:, lag_0 - 1]))
 
 
 def test_summary_values_are_those_the_surrogate_tests_compare(dirs):
@@ -56,7 +56,7 @@ def test_summary_values_are_those_the_surrogate_tests_compare(dirs):
     batch_processing.batch_process(params)
     rows = _rows(output_dir / WINDOWED_SUMMARY)
     for measure, column in ((MEAN_R, 'mean_r'), (MEAN_ABS_R, 'mean_abs_r'), (MEAN_ABS_R_MAX, 'mean_abs_r_max'),
-                            (R_AT_LAG_0, 'r_at_lag_0')):
+                            (R_AT_LAG_0, 'mean_r_at_lag_0')):
         result = surrogates.surrogate_analysis(surrogates.BLOCKS, params, str(input_dir), 5, 1, measure,
                                                block_length=300)
         assert result.real_values == pytest.approx([rows[dyad][column] for dyad in result.dyad_names]), column
@@ -67,13 +67,13 @@ def test_standard_summary_has_the_peak_and_its_lag(dirs):
     batch_processing.batch_process(batch_params(input_dir, output_dir, checkbox_windowed_xcorr=False, max_lag_sxc=40))
     rows = _rows(output_dir / STANDARD_SUMMARY)
     assert read_table(output_dir / STANDARD_SUMMARY, "dyads")[0] == [
-        'dyad', 'status', 'note', 'file_a', 'file_b', 'r_max', 'tau_max', 'mean_r', 'mean_abs_r', 'r_at_lag_0',
+        'dyad', 'status', 'note', 'file_a', 'file_b', 'r_max', 'tau_max', 'mean_r', 'mean_abs_r', 'mean_r_at_lag_0',
         'dfa_alpha_a', 'dfa_alpha_b', 'kpss_p_a', 'kpss_p_b']
     for dyad, row in rows.items():
         lags, correlations = zip(*read_table(output_dir / f"BioSync_scc_{dyad}.xlsx", "correlations")[1])
         peak = int(np.argmax(np.abs(correlations)))
         assert (row['r_max'], row['tau_max']) == (pytest.approx(correlations[peak]), lags[peak])
-        assert row['r_at_lag_0'] == pytest.approx(correlations[lags.index(0)])
+        assert row['mean_r_at_lag_0'] == pytest.approx(correlations[lags.index(0)])
         assert row['kpss_p_a'] == read_metadata(output_dir / f"BioSync_scc_{dyad}.xlsx")['kpss_p_a']
 
 
@@ -101,7 +101,7 @@ def test_measures_the_settings_rule_out_are_empty_and_the_columns_sheet_says_why
     input_dir, output_dir = dirs
     batch_processing.batch_process(batch_params(input_dir, output_dir, checkbox_average_windows=True))
     rows = _rows(output_dir / WINDOWED_SUMMARY)
-    assert all(row['mean_r'] is not None and row['mean_abs_r_max'] is None and row['r_at_lag_0'] is None
+    assert all(row['mean_r'] is not None and row['mean_abs_r_max'] is None and row['mean_r_at_lag_0'] is None
                for row in rows.values())
     descriptions = dict(read_table(output_dir / WINDOWED_SUMMARY, "columns")[1])
     assert descriptions['mean_abs_r_max'].endswith("Empty: it needs a correlation for each lag, and 'average windows' is on.")

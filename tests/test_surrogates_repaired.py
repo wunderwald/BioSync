@@ -178,7 +178,7 @@ def test_too_few_pairs_for_a_surrogate_set(dyads, monkeypatch):
 
 def test_a_measure_the_settings_rule_out_is_refused_before_reading(dyads, monkeypatch):
     monkeypatch.setattr(xlsx, "read_xlsx", lambda path: pytest.fail("read a file"))
-    with pytest.raises(ValueError, match="Can't compare r at lag 0"):
+    with pytest.raises(ValueError, match="Can't compare mean r at lag 0"):
         _run(dyads, measure=R_AT_LAG_0, params={'checkbox_average_windows': True})
 
 

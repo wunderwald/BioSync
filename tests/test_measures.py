@@ -176,7 +176,7 @@ def test_random_pair_analysis_compares_the_chosen_measure(dyads):
 def test_random_pair_analysis_refuses_a_measure_before_analysing(dyads, monkeypatch):
     monkeypatch.setattr(surrogates, "_analysed_pair", lambda *a, **k: pytest.fail("analysed a pair"))
     params = batch_params(dyads, dyads, checkbox_average_windows=True)
-    with pytest.raises(ValueError, match="Can't compare r at lag 0"):
+    with pytest.raises(ValueError, match="Can't compare mean r at lag 0"):
         surrogates.welch_random_pair_test(params, str(dyads), 4, measure=R_AT_LAG_0)
 
 
