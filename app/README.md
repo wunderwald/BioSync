@@ -1,5 +1,5 @@
 # BioSync: App
-by [Moritz Wunderwald](mailto:code@moritzwunderwald.de), 2025-2026
+by [Moritz Wunderwald](mailto:code@moritzwunderwald.de), Ilanit Gordon, Markus Tünte, Stefanie Höhl 2025-2026
 
 [![DOI](https://zenodo.org/badge/917213362.svg)](https://doi.org/10.5281/zenodo.24318412)
 
