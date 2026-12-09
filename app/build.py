@@ -22,7 +22,7 @@ def warn_about_tk():
     import tkinter
     tk_version = tkinter.Tcl().eval("info patchlevel")
     if is_affected_tk(sys.platform, tk_version):
-        print(f"WARNING: this Python has Tk {tk_version}, where the built app can ignore clicks. See app/README.md.")
+        print(f"WARNING: this Python has Tk {tk_version}, where the built app can ignore clicks. See docs/user-guide.md.")
 
 
 # Where the built app keeps the Tcl and Tk script folders. PyInstaller's tkinter runtime hook looks for them there.

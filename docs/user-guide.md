@@ -1,62 +1,11 @@
-# BioSync: App
-by [Moritz Wunderwald](mailto:code@moritzwunderwald.de), Ilanit Gordon, Markus Tünte, Stefanie Höhl 2025-2026
+# BioSync: User guide
 
-[![DOI](https://zenodo.org/badge/917213362.svg)](https://doi.org/10.5281/zenodo.24318412)
+Details for users of BioSync, beyond the [README](../README.md), which explains how to install BioSync, try it with the example data and prepare your own data. For the code, see the [developer guide](developer-guide.md).
 
-Interactive visual toolbox for windowed cross-correlation analysis, optimized for IBI and EDA biosignal data. Load dyad recordings, tune parameters, inspect results, and export or batch-process datasets.
-
----
-
-## Installing the release
-
-The easiest way to use BioSync is a ready-built release: no Python or code needed. Download it from the [Releases page](https://github.com/wunderwald/BioSync/releases), under **Assets** of the newest release:
-
-| System | File |
-|---|---|
-| macOS (Apple silicon: M1 or newer) | `BioSync-<version>-macOS-AppleSilicon.zip` |
-| Windows (64-bit) | `BioSync-<version>-Windows-x64.zip` |
-| Linux (64-bit) | `BioSync-<version>-Linux-x64.tar.gz` |
-
-There is no release for Intel Macs (check under **Apple menu → About This Mac → Chip**). On an Intel Mac, [build the app yourself](#building-a-standalone-app).
-
-### macOS
-
-1. Unzip the download by double-clicking it (Safari may already have done that).
-2. Drag `BioSync.app` into **Applications**.
-
-BioSync isn't signed with a paid Apple developer certificate, so macOS blocks it the first time it is opened, with a warning like *"BioSync" Not Opened: Apple could not verify "BioSync" is free of malware*. This doesn't mean anything is wrong with the app. To allow it, once:
-
-1. Double-click BioSync, and close the warning with **Done** (not **Move to Trash**).
-2. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to the message about BioSync, click **Open Anyway**. The button is only there for about an hour after step 1.
-3. Confirm with **Open Anyway** and your password or Touch ID.
-
-From then on, BioSync opens normally. On macOS 14 (Sonoma) and earlier, there's a shortcut: right-click the app, choose **Open**, then **Open** again.
-
-If macOS instead says *"BioSync" is damaged and can't be opened. You should move it to the Trash.*, the app isn't damaged either: macOS says this about some downloaded apps without a signature. Remove the "downloaded from the internet" mark in **Terminal** (in Applications → Utilities), then open BioSync normally:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/BioSync.app
-```
-
-### Windows
-
-1. Right-click the download and choose **Extract All…**. BioSync doesn't run from inside the zip.
-2. Open the extracted `BioSync` folder and double-click `BioSync.exe`. Keep the whole folder together: the exe needs the files next to it. For a desktop shortcut, right-click `BioSync.exe` → **Send to → Desktop (create shortcut)** (on Windows 11, under **Show more options**).
-
-The first time, Windows may show *Windows protected your PC*, because the app isn't signed. Click **More info**, then **Run anyway**.
-
-### Linux
-
-```bash
-tar -xzf BioSync-<version>-Linux-x64.tar.gz
-./BioSync/BioSync
-```
-
-The release is built on Ubuntu 22.04 and needs a distribution at least that recent.
-
-### Updating the release
-
-Download the new release and replace the old app or folder with it. On macOS, the new version has to be allowed once again, as above.
+- [Running and building from source](#running-and-building-from-source)
+- [Signal properties](#signal-properties)
+- [Output files](#output-files)
+- [Surrogate analysis](#surrogate-analysis)
 
 ---
 
@@ -124,7 +73,7 @@ python3.11 build.py
 
 The build doesn't ask anything. The result is in `app/dist/`:
 
-- **macOS:** `BioSync.app`. An app built on your own Mac opens without the warning described under [macOS](#macos). A copy sent to another Mac, e.g. by AirDrop or download, gets the warning there and has to be allowed in the same way.
+- **macOS:** `BioSync.app`. An app built on your own Mac opens without the warning described under [macOS](../README.md#macos). A copy sent to another Mac, e.g. by AirDrop or download, gets the warning there and has to be allowed in the same way.
 - **Windows:** the folder `BioSync`, with `BioSync.exe` inside. Keep the whole folder together.
 - **Linux:** the folder `BioSync`, with the program `BioSync` inside.
 
@@ -227,9 +176,3 @@ The app decides this from the measure and settings, so it can't be chosen after 
 ### Results
 
 Before a run, the tab says in one sentence what will be tested, in red what stops the run, and in orange what will limit the result. A run doesn't write anything: the plot area of the tab shows the result until the next run. If settings change, the result stays and is marked as coming from the earlier settings. The Export section below the run saves the last result with the settings it was run with: **Export XLSX** writes the result as tables (see "Output files"), and **Export PNG** saves the figure. Report the method, the measure, the sides, the number of surrogates, the seed, the block length for shuffled blocks, and p: the `summary` row of the export's `metadata` has them in one sentence.
-
----
-
-## Developer reference
-
-How the code is organised and tested, for changing or extending BioSync: **[DEVELOPER.md](DEVELOPER.md)**.

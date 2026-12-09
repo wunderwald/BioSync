@@ -17,7 +17,7 @@ Download the app for your system from the **[Releases page](https://github.com/w
 | Windows, 64-bit | `BioSync-<version>-Windows-x64.zip` |
 | Linux, 64-bit (Ubuntu 22.04 or newer) | `BioSync-<version>-Linux-x64.tar.gz` |
 
-The apps aren't signed, so macOS and Windows warn the first time they're opened. [How to open them anyway](app/README.md#installing-the-release). On an Intel Mac or another system, [run BioSync from source](app/README.md#running-and-building-from-source).
+The apps aren't signed, so macOS and Windows warn the first time they're opened: see [Installing BioSync](#installing-biosync) for how to open them anyway. There is no release for Intel Macs (check under **Apple menu → About This Mac → Chip**); on an Intel Mac or another system, [run BioSync from source](docs/user-guide.md#running-and-building-from-source).
 
 ### 2. Try it with the example data
 
@@ -61,11 +61,53 @@ my_study/
 - **CSV:** the [CSV scripts](#working-with-csv-files) convert CSV files to xlsx and back.
 - **Group recordings:** `utils/group_to_dyads.py` turns recordings of groups (one folder per person, one file per condition) into one folder for every possible pair and condition. Set the paths at the top of the script.
 
-## Using BioSync
+## Installing BioSync
 
-Detailed instruction on installation, running, building and updating BioSync are provided here: **[app/README.md](app/README.md)**.
+Download the file for your system as described in [Getting started](#1-install-biosync), then:
 
-To change or extend the code: **[app/DEVELOPER.md](app/DEVELOPER.md)** (code structure, tests, design notes).
+### macOS
+
+1. Unzip the download by double-clicking it (Safari may already have done that).
+2. Drag `BioSync.app` into **Applications**.
+
+BioSync isn't signed with a paid Apple developer certificate, so macOS blocks it the first time it is opened, with a warning like *"BioSync" Not Opened: Apple could not verify "BioSync" is free of malware*. This doesn't mean anything is wrong with the app. To allow it, once:
+
+1. Double-click BioSync, and close the warning with **Done** (not **Move to Trash**).
+2. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to the message about BioSync, click **Open Anyway**. The button is only there for about an hour after step 1.
+3. Confirm with **Open Anyway** and your password or Touch ID.
+
+From then on, BioSync opens normally. On macOS 14 (Sonoma) and earlier, there's a shortcut: right-click the app, choose **Open**, then **Open** again.
+
+If macOS instead says *"BioSync" is damaged and can't be opened. You should move it to the Trash.*, the app isn't damaged either: macOS says this about some downloaded apps without a signature. Remove the "downloaded from the internet" mark in **Terminal** (in Applications → Utilities), then open BioSync normally:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/BioSync.app
+```
+
+### Windows
+
+1. Right-click the download and choose **Extract All…**. BioSync doesn't run from inside the zip.
+2. Open the extracted `BioSync` folder and double-click `BioSync.exe`. Keep the whole folder together: the exe needs the files next to it. For a desktop shortcut, right-click `BioSync.exe` → **Send to → Desktop (create shortcut)** (on Windows 11, under **Show more options**).
+
+The first time, Windows may show *Windows protected your PC*, because the app isn't signed. Click **More info**, then **Run anyway**.
+
+### Linux
+
+```bash
+tar -xzf BioSync-<version>-Linux-x64.tar.gz
+./BioSync/BioSync
+```
+
+The release is built on Ubuntu 22.04 and needs a distribution at least that recent.
+
+### Updating
+
+Download the new release and replace the old app or folder with it. On macOS, the new version has to be allowed once again, as above.
+
+## Documentation
+
+- **[User guide](docs/user-guide.md):** running and building BioSync from source, and what BioSync computes and exports: signal properties (stationarity, persistence), output files, surrogate analysis.
+- **[Developer guide](docs/developer-guide.md):** to change or extend the code: code structure, tests, design notes.
 
 ## Citing BioSync
 
@@ -82,7 +124,8 @@ That DOI always points to the latest version. To cite the exact version you used
 ```
 BioSync/
 ├── app/              # Main application 
-├── simulated_data/   # Jupyter notebook generating dyadic IBI test data
+├── docs/             # user guide and developer guide
+├── simulated_data/   # example dyads (dyads_simulated) and the notebook that simulated them
 └── utils/            # helper scripts: group_to_dyads.py, csv_to_xlsx.py, xlsx_to_csv.py
 ```
 

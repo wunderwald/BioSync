@@ -1,6 +1,6 @@
-# BioSync: Developer reference
+# BioSync: Developer guide
 
-How the code is organised, tested and started, for changing or extending BioSync. To install and use the app, see [README.md](README.md).
+How the code is organised, tested and started, for changing or extending BioSync. To install and use the app, see the [README](../README.md) and the [user guide](user-guide.md).
 
 ## Tests
 
@@ -55,7 +55,7 @@ Run all of them before a commit. Figures are saved at a low resolution in the te
 | `dfa.py` | Detrended Fluctuation Analysis — `dfa`, `dfa_wxcorr`, `dfa_wxcorr_window_averages`. `analysis.py` decides which series it runs on. |
 | `plot.py` | Matplotlib figure factories for preprocessing preview, windowed xcorr, and standard xcorr plots, and for surrogate test results (`plot_surrogate_result`). |
 | `methods_text.py` | The methods paragraph in the `methods_text` sheet of every export (`correlation_text`, `surrogate_text`), built from the settings only, and the software citation. |
-| `export.py` | Writes XLSX result files: correlation results of a dyad and the group average as one table per sheet (`export_wxcorr_data`, `export_sxcorr_data`, `export_avg_wxcorr_data`, see [Output files](README.md#output-files)), and surrogate tests, also as tables (`export_surrogate_result`; `export_surrogate_figure` saves the result figure as PNG). Always exports raw (non-sigmoid) correlation values. |
+| `export.py` | Writes XLSX result files: correlation results of a dyad and the group average as one table per sheet (`export_wxcorr_data`, `export_sxcorr_data`, `export_avg_wxcorr_data`, see [Output files](user-guide.md#output-files)), and surrogate tests, also as tables (`export_surrogate_result`; `export_surrogate_figure` saves the result figure as PNG). Always exports raw (non-sigmoid) correlation values. |
 | `batch_processing.py` | Iterates a folder of dyads, runs the full analysis pipeline on each, and saves per-dyad XLSX + PNG output (`BioSync_wcc_<dyad>`, `BioSync_scc_<dyad>`) and the group average (`BioSync_wcc_group-average`). Finds the results of earlier runs, also under the names of earlier versions. |
 | `xlsx.py` | Thin wrappers around openpyxl for reading and writing Excel files. `read_xlsx` returns the values of all sheets and closes the file. `write_tables` writes one table per sheet, with typed cells (`typed_cell`: numbers, TRUE/FALSE, text, and empty cells for missing values). |
 | `utils.py` | Small helpers (`is_numeric_array`, `count_subdirectories`, `resource_path`, …), and the names of output files: `output_name` gives `BioSync_<analysis>_<subject>`, and `list_dyad_files` skips such files in dyad folders. |
