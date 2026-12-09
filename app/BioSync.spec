@@ -27,7 +27,7 @@ if TCL_DATA not in collected or TK_DATA not in collected:
     elif sys.platform != 'darwin':     # macOS can use a system Tcl/Tk instead
         raise SystemExit(
             "The Tcl/Tk scripts of this Python can't be found, so the app wouldn't start. "
-            "Install Python from python.org (see app/README.md) and build with it."
+            "Install Python from python.org (see docs/user-guide.md) and build with it."
         )
 
 pyz = PYZ(a.pure)

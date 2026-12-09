@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Python from python.org
-        # Its Tk (8.6.13) takes clicks reliably on macOS; see app/README.md
+        # Its Tk (8.6.13) takes clicks reliably on macOS; see docs/user-guide.md
         run: |
           curl -fsSL -o python.pkg "https://www.python.org/ftp/python/${PYTHON_VERSION}/python-${PYTHON_VERSION}-macos11.pkg"
           sudo installer -pkg python.pkg -target /
