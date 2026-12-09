@@ -13,8 +13,11 @@
 /simulated_data/*save
 .claude
 .pytest_cache
+
+# notes
 TODO.md
 manuscript_changes.md
+reviews.md
 
 # Jupyter
 .ipynb_checkpoints
