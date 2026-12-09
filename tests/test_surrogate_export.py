@@ -38,9 +38,9 @@ def _export(dyads, tmp_path, method, measure=MEAN_ABS_R_MAX, **params):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("method, sheets", [
-    (BLOCKS, ["metadata", "surrogate_sets", "dyads", "shuffled_versions", "skipped"]),
-    (REPAIRED, ["metadata", "surrogate_sets", "dyads", "random_pairs", "files_left_out", "skipped"]),
-    (WELCH, ["metadata", "dyads", "random_pairs", "files_left_out", "skipped"]),
+    (BLOCKS, ["metadata", "surrogate_sets", "dyads", "shuffled_versions", "skipped", "methods_text"]),
+    (REPAIRED, ["metadata", "surrogate_sets", "dyads", "random_pairs", "files_left_out", "skipped", "methods_text"]),
+    (WELCH, ["metadata", "dyads", "random_pairs", "files_left_out", "skipped", "methods_text"]),
 ])
 def test_every_method_writes_its_tables_even_when_empty(dyads, tmp_path, method, sheets):
     _, path = _export(dyads, tmp_path, method, measure=MEAN_R)

@@ -181,7 +181,7 @@ def _config(**overrides):
 def test_windowed_file_is_a_set_of_tables(tmp_path):
     _export(tmp_path / "f.xlsx")
     workbook = openpyxl.load_workbook(tmp_path / "f.xlsx")
-    assert workbook.sheetnames == ["metadata", "windows", "correlations", "signals", "dfa_per_lag"]
+    assert workbook.sheetnames == ["metadata", "windows", "correlations", "signals", "dfa_per_lag", "methods_text"]
     assert read_table(tmp_path / "f.xlsx", "windows") == (
         ['window', 'start_index', 'center_index', 'r_max', 'tau_max', 'avg_z_transformed_corr',
          'var_z_transformed_corr', 'kpss_p_a', 'kpss_p_b'],
@@ -251,7 +251,7 @@ def test_many_windows_fit(tmp_path, monkeypatch):
 def test_standard_file_is_a_set_of_tables(tmp_path):
     path = tmp_path / "f.xlsx"
     export.export_sxcorr_data(str(path), export_params(windowed=False))
-    assert openpyxl.load_workbook(path).sheetnames == ["metadata", "correlations", "signals"]
+    assert openpyxl.load_workbook(path).sheetnames == ["metadata", "correlations", "signals", "methods_text"]
     assert read_table(path, "correlations") == (['lag', 'correlation'], [[-1, 0.1], [0, 0.5], [1, 0.2]])
     metadata = read_metadata(path)
     assert (metadata['analysis'], metadata['max_lag_samples'], metadata['absolute_correlations']) == (
@@ -354,7 +354,7 @@ def test_group_average_is_a_set_of_tables_and_says_how_many_windows_it_covers(tm
     path = tmp_path / "f.xlsx"
     export.export_avg_wxcorr_data(str(path), _windows(20), 3, batch_params("", "", max_lag=1, use_lag_filter=False),
                                   window_counts=[105, 20, 98])
-    assert openpyxl.load_workbook(path).sheetnames == ["metadata", "windows", "correlations"]
+    assert openpyxl.load_workbook(path).sheetnames == ["metadata", "windows", "correlations", "methods_text"]
     metadata = read_metadata(path)
     assert (metadata['analysis'], metadata['dyads_averaged']) == ('windowed cross-correlation, group average', 3)
     assert (metadata['windows_averaged'], metadata['windows_per_dyad_min'], metadata['windows_per_dyad_max']) == (20, 20, 105)

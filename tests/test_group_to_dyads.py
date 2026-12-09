@@ -5,7 +5,7 @@ import pytest
 from openpyxl import Workbook
 
 _spec = importlib.util.spec_from_file_location(
-    "group_to_dyads", Path(__file__).parents[1] / "preprocessing" / "group_to_dyads.py"
+    "group_to_dyads", Path(__file__).parents[1] / "utils" / "group_to_dyads.py"
 )
 group_to_dyads = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(group_to_dyads)

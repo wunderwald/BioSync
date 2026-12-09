@@ -5,6 +5,7 @@ import numpy as np
 import xlsx
 from analysis import AnalysisConfig, dfa_category
 from measures import MEAN_ABS_R, MEAN_ABS_R_MAX, MEAN_R, R_AT_LAG_0, dyad_measure, measure_problem
+from methods_text import correlation_text, methods_sheet, surrogate_text
 from plot import plot_surrogate_result, plot_windowed_cross_correlation, save_figure_to_png
 from signal_processing import EVENT_BASED_SAMPLING_RATE_HZ
 from stationarity import ALPHA as KPSS_ALPHA, stationary_share
@@ -182,13 +183,15 @@ def export_wxcorr_data(file_path, params):
         _correlations_sheet(wxcorr, _min_lag(config)),
         _signals_sheet(params, config),
         _dfa_per_lag_sheet(params.get('dfa_windows')),
+        methods_sheet(correlation_text(config, params.get('sampling_rate'))),
     ])
 
 
-def export_avg_wxcorr_data(file_path, avg_wxcorr, n_dyads, params, window_counts=None):
+def export_avg_wxcorr_data(file_path, avg_wxcorr, n_dyads, params, window_counts=None, batch=False):
     """
     Writes a group average (from average_wxcorr_matrices). params are the analysis parameters, as for
-    AnalysisConfig.from_params. window_counts are the numbers of windows of the averaged dyads.
+    AnalysisConfig.from_params. window_counts are the numbers of windows of the averaged dyads. batch says that it
+    is the average of a batch run, which its methods text mentions.
     """
     config = AnalysisConfig.from_params(params)
     counts = [('windows_per_dyad_min', min(window_counts)), ('windows_per_dyad_max', max(window_counts))] \
@@ -206,6 +209,7 @@ def export_avg_wxcorr_data(file_path, avg_wxcorr, n_dyads, params, window_counts
         metadata,
         _windows_sheet(avg_wxcorr),
         _correlations_sheet(avg_wxcorr, _min_lag(config)),
+        methods_sheet(correlation_text(config, params.get('sampling_rate'), batch=batch, group_average=True)),
     ])
 
 
@@ -223,7 +227,8 @@ def export_sxcorr_data(file_path, params):
     ])
     correlations = {'title': 'correlations', 'columns': ['lag', 'correlation'],
                     'rows': [[lag, r] for lag, r in zip(params['sxcorr']['lags'], params['sxcorr']['corr'])]}
-    xlsx.write_tables(file_path, [metadata, correlations, _signals_sheet(params, config)])
+    xlsx.write_tables(file_path, [metadata, correlations, _signals_sheet(params, config),
+                                  methods_sheet(correlation_text(config, params.get('sampling_rate')))])
 
 
 # ---------------------------------------------------------------------------
@@ -316,6 +321,7 @@ def export_batch_summary(file_path, rows, params):
         {'title': 'dyads', 'columns': columns, 'rows': [[row.get(column) for column in columns] for row in rows]},
         metadata,
         {'title': 'columns', 'columns': ['column', 'description'], 'rows': descriptions},
+        methods_sheet(correlation_text(config, params.get('sampling_rate'), batch=True)),
     ])
 
 
@@ -508,6 +514,9 @@ def export_surrogate_result(file_path, params, input_dir, result):
     else:
         sheets += [_random_pairs_table(result, input_dir), _files_left_out_table(result, input_dir)]
     sheets.append(_skipped_table(result))
+    config = AnalysisConfig.from_params(params)
+    sheets.append(methods_sheet(correlation_text(config, params.get('sampling_rate')),
+                                surrogate_text(config, params.get('sampling_rate'), result)))
     xlsx.write_tables(file_path, sheets)
     if result.method == WELCH and params['checkbox_windowed_xcorr']:
         _export_welch_group_averages(file_path, params, result)

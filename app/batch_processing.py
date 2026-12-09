@@ -283,7 +283,7 @@ def batch_process(params, progress=_no_progress):
             export_avg_wxcorr_data(
                 os.path.join(output_dir, f"{GROUP_AVERAGE_NAME}.xlsx"),
                 avg_wxcorr, len(all_wxcorr_results), params,
-                window_counts=[len(wxcorr) for wxcorr in all_wxcorr_results],
+                window_counts=[len(wxcorr) for wxcorr in all_wxcorr_results], batch=True,
             )
             fig = plot_windowed_cross_correlation(
                 wxc_data=avg_wxcorr,

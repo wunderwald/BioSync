@@ -25,5 +25,16 @@ That DOI always points to the latest version. To cite the exact version you used
 BioSync/
 ├── app/              # Main application 
 ├── simulated_data/   # Jupyter notebook generating dyadic IBI test data
-└── preprocessing/    # preprocessing utilities
+└── utils/            # helper scripts: group_to_dyads.py, csv_to_xlsx.py, xlsx_to_csv.py
 ```
+
+## Working with CSV files
+
+BioSync reads and writes xlsx files. Two small scripts in `utils/` convert to and from CSV, using the same Python environment as the app:
+
+```bash
+python utils/csv_to_xlsx.py recording.csv --sheet "IBI Series"   # recording.xlsx, readable by BioSync
+python utils/xlsx_to_csv.py BioSync_wcc_dyad1.xlsx               # one CSV file per sheet of a result
+```
+
+Give both recordings of a dyad the same `--sheet` name, as BioSync reads the same sheet and column from both. Comma- and semicolon-separated files both work, the latter with decimal commas as Excel saves them in many languages.

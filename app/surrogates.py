@@ -104,9 +104,7 @@ def _files_without_sheet(input_dir, dyad_folders, sheet):
 
 def _eligible_random_pairs(input_dir, dyad_folders, excluded=()):
     """
-    Lists the pairs of recordings that can be used as random pairs. Recordings are told apart by their content,
-    because preprocessing/group_to_dyads.py copies a person's file to many folders. This leaves out self-pairs,
-    and real pairs, which are any two recordings that share a dyad folder.
+    Lists the pairs of recordings that can be used as random pairs. 
     Args:
         input_dir (str): Path to the input directory containing dyad folders with Excel files.
         dyad_folders (list): Names of the dyad folders, in a fixed order.
