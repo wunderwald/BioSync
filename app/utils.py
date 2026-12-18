@@ -88,21 +88,22 @@ def is_biosync_output(file_name):
     return file_name.casefold().startswith(f"{OUTPUT_PREFIX}_".casefold())
 
 
-def list_dyad_files(directory):
+def list_dyad_files(directory, file_format='xlsx'):
     """
-    Returns the xlsx file names in a dyad folder in a fixed order, which decides who is person A and B.
+    Returns the file names of one format in a dyad folder in a fixed order, which decides who is person A and B.
     os.listdir has no defined order. Excel lock files (~$), hidden files (.) and BioSync's own results
     (BioSync_..., see output_name) are ignored, and the extension can be in any case (.xlsx, .XLSX).
 
     Parameters:
     directory (str): The path to the dyad folder.
+    file_format (str): 'xlsx' or 'csv', see xlsx.FILE_FORMATS.
 
     Returns:
     list: The file names, sorted alphabetically ignoring case.
     """
     file_names = [
         f for f in os.listdir(directory)
-        if f.lower().endswith('.xlsx') and not f.startswith(('~$', '.')) and not is_biosync_output(f)
+        if f.lower().endswith(f'.{file_format}') and not f.startswith(('~$', '.')) and not is_biosync_output(f)
     ]
     return sorted(file_names, key=str.casefold)
 

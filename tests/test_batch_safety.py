@@ -171,11 +171,13 @@ def test_same_folder_ignores_case_where_the_system_does(monkeypatch):
 # ---------------------------------------------------------------------------
 
 RESULTS = ["BioSync_wcc_d0.xlsx", "BioSync_wcc_d0.png", "BioSync_scc_d0.xlsx", "BioSync_scc_d0.png",
-           "BioSync_wcc_group-average.xlsx", "BioSync_wcc_group-average.png"]
+           "BioSync_wcc_group-average.xlsx", "BioSync_wcc_group-average.png",
+           "BioSync_wcc_d0_metadata.csv", "BioSync_scc_summary_dyads.csv"]       # tables saved as CSV
 EARLIER_VERSIONS = ["wx_d0_wxcorr.xlsx", "wx_d0_wxcorr.png", "d0_sxcorr.xlsx", "d0_sxcorr.png", "grand_avg_wxcorr.xlsx",
                     "grand_avg_wxcorr.png"]
 OTHER = ["notes.xlsx", "wx_d0_wxcorr.xlsx.bak", "my_wxcorr.xlsx", "grand_avg_wxcorr_old.xlsx", "summary.png",
-         "BioSync_wcc_d0.xlsx.bak", "BioSync_surrogates_in.xlsx", "BioSync_wcc_d0.csv",
+         "BioSync_wcc_d0.xlsx.bak", "BioSync_surrogates_in.xlsx", "BioSync_surrogates_in_metadata.csv",
+         "BioSync_wcc_d0.txt",
          "biosync_wxc_data_d0.xlsx"]     # the last is a name the Export XLSX button suggested before
 
 
@@ -227,7 +229,7 @@ def test_earlier_results_are_deleted_when_confirmed(app):
     _put_earlier_results(app.out)
     callbacks.handle_run_batch_button()
     app.timer.run_until_idle(60)
-    assert "12 files from an earlier run" in app.asked[0]
+    assert f"{len(RESULTS + EARLIER_VERSIONS)} files from an earlier run" in app.asked[0]
     assert not (app.out / "BioSync_scc_d0.xlsx").exists() and not (app.out / "d0_sxcorr.xlsx").exists()
     assert (app.out / "BioSync_wcc_d0.xlsx").read_bytes() != b"earlier run"     # written by this run
     assert all((app.out / name).read_text() == "earlier run" for name in OTHER)

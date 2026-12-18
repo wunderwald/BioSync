@@ -3,6 +3,7 @@ Stand-ins for Tk widgets, and test data that several test files share.
 """
 import os
 import time
+from pathlib import Path
 
 import numpy as np
 from openpyxl import Workbook
@@ -117,6 +118,23 @@ def write_dyad(folder, seed=0, file_names=("P1.xlsx", "P2.xlsx")):
             os.path.join(folder, file_name),
             {"Coupled": coupled + rng.normal(0, 5, N_BEATS), "Independent": ibi(rng)},
         )
+
+
+def write_csv_copies(folder):
+    """Writes each xlsx file in folder and its subfolders as a CSV file next to it, with the same values."""
+    import csv
+    import openpyxl
+    for path in sorted(Path(folder).rglob("*.xlsx")):
+        rows = openpyxl.load_workbook(path)[SHEET].iter_rows(values_only=True)
+        with open(path.with_suffix(".csv"), "w", newline="", encoding="utf-8") as file:
+            csv.writer(file).writerows(rows)
+
+
+def read_csv_rows(path):
+    """All rows of a CSV file as text, as written."""
+    import csv
+    with open(path, newline="", encoding="utf-8") as file:
+        return list(csv.reader(file))
 
 
 def batch_params(input_dir, output_dir, column="Coupled", **overrides):

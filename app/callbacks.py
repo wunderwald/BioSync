@@ -353,7 +353,7 @@ def on_surrogate_method_change(*args):
 def on_surrogate_folder_change(*args):
     folder = state.val_random_pair_input_folder.get()
     try:
-        _surrogates['folder'] = folder_overview(folder) if folder else {}
+        _surrogates['folder'] = folder_overview(folder, input_format()) if folder else {}
     except OSError:
         _surrogates['folder'] = {}
     update_surrogate_plan()
@@ -396,7 +396,7 @@ def update_surrogate_plan(*args):
 
 
 # settings that don't change a surrogate result
-SETTINGS_NOT_IN_A_RESULT = ('batch_input_folder', 'output_dir', 'sigmoid_correlations')
+SETTINGS_NOT_IN_A_RESULT = ('batch_input_folder', 'output_dir', 'export_format', 'sigmoid_correlations')
 
 
 def surrogate_settings(params, choice, input_dir):
@@ -449,6 +449,7 @@ def setup_traces():
     state.val_sampling_rate_input.trace_add("write", on_sampling_rate_input_change)
     update_sampling_rate_note()
     state.val_window_size.trace_add("write", on_window_size_change_update_block_length)
+    state.val_input_format.trace_add("write", on_input_format_change)
 
     # batch ready state
     state.val_INPUT_DATA_VALID.trace_add('write', _batch_processing_is_ready)
@@ -479,12 +480,18 @@ def setup_traces():
 
 
 # ---------------------------------------------------------------------------
-# XLSX DATA HANDLING
+# XLSX AND CSV DATA HANDLING
+# A CSV file is read as a workbook with one sheet, xlsx.CSV_SHEET, which is then the only sheet to choose.
 # ---------------------------------------------------------------------------
 
+def input_format():
+    """The files that are read, xlsx or csv, as the switch above Choose Dyad Folder says."""
+    return state.val_input_format.get() or xlsx.XLSX
+
+
 def read_xlsx_files():
-    state.dat_workbook_data["workbook_a"] = xlsx.read_xlsx(state.val_selected_file_a.get())
-    state.dat_workbook_data["workbook_b"] = xlsx.read_xlsx(state.val_selected_file_b.get())
+    state.dat_workbook_data["workbook_a"] = xlsx.read_table_file(state.val_selected_file_a.get())
+    state.dat_workbook_data["workbook_b"] = xlsx.read_table_file(state.val_selected_file_b.get())
 
 
 def update_sheet_names():
@@ -503,6 +510,8 @@ def update_sheet_names():
 
 def update_column_names():
     state.dat_workbook_data["column_names"] = []
+    state.dat_workbook_data["columns_a"] = {}
+    state.dat_workbook_data["columns_b"] = {}
     if state.val_selected_sheet.get() and state.val_selected_sheet.get() != '- None -':
         wb_a    = state.dat_workbook_data["workbook_a"]
         wb_b    = state.dat_workbook_data["workbook_b"]
@@ -548,7 +557,8 @@ def preprocess_data():
         set_invalid_data("The two files have no sheet with the same name." if files_loaded else "")
         return
     if not column or column == '- None -':
-        set_invalid_data(f"The two files have no column with the same name in sheet '{sheet}'.")
+        in_sheet = "" if sheet == xlsx.CSV_SHEET else f" in sheet '{sheet}'"
+        set_invalid_data(f"The two files have no column with the same name{in_sheet}.")
         return
 
     raw_signal_a = state.dat_workbook_data["columns_a"][column]
@@ -624,33 +634,71 @@ def guess_signal_type():
 # FILE PICKERS
 # ---------------------------------------------------------------------------
 
+def _too_few_files(dir_path, file_names):
+    """Why a folder isn't a dyad folder in the chosen format, or None if it is one."""
+    if len(file_names) >= 2:
+        return None
+    return (f"Found {len(file_names)} {input_format()} file{'' if len(file_names) == 1 else 's'} in "
+            f"{os.path.basename(dir_path)}. A dyad folder needs two.")
+
+
+def _dyad_file_names(dir_path):
+    try:
+        return utils.list_dyad_files(dir_path, input_format())
+    except OSError:
+        return []       # the folder was moved or deleted since it was chosen
+
+
 def open_dir_picker():
     """Loads a dyad folder. If it can't be used, the data loaded before stays, together with its folder name."""
     dir_path = filedialog.askdirectory(title="Select a directory")
     if not dir_path:
         return
-    xlsx_files = utils.list_dyad_files(dir_path)
-    if len(xlsx_files) < 2:
-        messagebox.showwarning(
-            "Not a dyad folder",
-            f"Found {len(xlsx_files)} xlsx file{'' if len(xlsx_files) == 1 else 's'} in {os.path.basename(dir_path)}. "
-            "A dyad folder needs two."
-        )
+    file_names = _dyad_file_names(dir_path)
+    problem = _too_few_files(dir_path, file_names)
+    if problem:
+        messagebox.showwarning("Not a dyad folder", problem)
         return
+    _load_dyad_folder(dir_path, file_names)
+
+
+def on_input_format_change(*args):
+    """
+    Loads the chosen dyad folder again, with the files of the new format. Without two of them, nothing stays loaded,
+    so that the data shown is always that of the format the switch shows.
+    """
+    dir_path = state.val_selected_dyad_dir.get()
+    if dir_path:
+        file_names = _dyad_file_names(dir_path)
+        problem = _too_few_files(dir_path, file_names)
+        if problem:
+            state.val_selected_file_a.set('')
+            state.val_selected_file_b.set('')
+            state.dat_workbook_data.update(workbook_a=None, workbook_b=None)
+            show_loaded_workbooks()
+            set_invalid_data(problem)
+            state.PARAMS_CHANGED()
+        else:
+            _load_dyad_folder(dir_path, file_names)
+    on_surrogate_folder_change()     # the number of dyads in the Surrogates folder depends on the format
+
+
+def _load_dyad_folder(dir_path, xlsx_files):
+    """Loads two of the files, which are at least two, of a dyad folder."""
     file_a, file_b, sheets_match = xlsx.choose_dyad_files(dir_path, xlsx_files)
     workbooks = {"workbook_a": None, "workbook_b": None}
     read_error = None
     for key, file_name in (("workbook_a", file_a), ("workbook_b", file_b)):
         try:
-            workbooks[key] = xlsx.read_xlsx(os.path.join(dir_path, file_name))
+            workbooks[key] = xlsx.read_table_file(os.path.join(dir_path, file_name))
         except Exception as e:
-            read_error = f"{file_name} can't be read as an xlsx file ({e})."
+            read_error = f"{file_name} can't be read as an {input_format()} file ({e})."
             break
     if len(xlsx_files) > 2:
         reason = "the first two with the same sheets" if sheets_match else "the first two, because no two have the same sheets"
         messagebox.showwarning(
             "More than two files",
-            f"Found {len(xlsx_files)} xlsx files, using {file_a} and {file_b} ({reason})."
+            f"Found {len(xlsx_files)} {input_format()} files, using {file_a} and {file_b} ({reason})."
         )
     state.val_selected_dyad_dir.set(dir_path)
     state.val_selected_file_a.set(os.path.join(dir_path, file_a))
@@ -705,21 +753,21 @@ def _export_params():
     }
 
 
-def _export_wxcorr_data(file_path):
+def _export_wxcorr_data(file_path, file_format=xlsx.XLSX):
     export_wxcorr_data(file_path, {
         **_export_params(),
         'wxcorr':       state.dat_correlation_data["wxcorr"],
         'dfa_windows':  state.dat_correlation_data['dfa_windows'],
         'stationarity': state.dat_correlation_data['stationarity_windows'],
-    })
+    }, file_format)
 
 
-def _export_sxcorr_data(file_path):
+def _export_sxcorr_data(file_path, file_format=xlsx.XLSX):
     export_sxcorr_data(file_path, {
         **_export_params(),
         'sxcorr':       state.dat_correlation_data["sxcorr"],
         'stationarity': state.dat_correlation_data['stationarity_signal'],
-    })
+    }, file_format)
 
 
 def _export_file_name():
@@ -742,20 +790,44 @@ def _while_exporting(kind, write):
         state.val_exporting.set('')
 
 
-def export_data():
-    corr_plot.flush_update()  # results must match settings typed just before clicking
-    filename_init  = _export_file_name()
-    file_path = filedialog.asksaveasfilename(
-        title="Save As",
-        defaultextension=".xlsx",
-        initialfile=filename_init,
-        filetypes=(("XLSX files", "*.xlsx"),)
+def _replace_csv_tables(file_path):
+    """
+    A CSV export writes <name>_<table>.csv, which the save dialog doesn't check. Asks before writing over the files
+    of an earlier export with the same name. Returns False if the export shouldn't go ahead.
+    """
+    existing = xlsx.existing_csv_tables(file_path)
+    if not existing:
+        return True
+    folder, base = os.path.split(xlsx.output_base(file_path))
+    return messagebox.askyesno(
+        "Replace files?",
+        f"{os.path.basename(folder)} already has {len(existing)} CSV file{'' if len(existing) == 1 else 's'} named "
+        f"{base}_....csv, for example from an earlier export. Write over the ones with the same names?",
     )
+
+
+def _ask_export_path(initial_name, file_format):
+    """Asks where to save tables as xlsx or CSV. A CSV export writes one file per table, <name>_<table>.csv."""
+    extension = f".{file_format}"
+    file_path = filedialog.asksaveasfilename(
+        title="Save As" if file_format == xlsx.XLSX else "Save As (one CSV file per table)",
+        defaultextension=extension,
+        initialfile=initial_name,
+        filetypes=((f"{file_format.upper()} files", f"*{extension}"),)
+    )
+    if not file_path or (file_format == xlsx.CSV and not _replace_csv_tables(file_path)):
+        return None
+    return file_path
+
+
+def export_data(file_format=xlsx.XLSX):
+    corr_plot.flush_update()  # results must match settings typed just before clicking
+    file_path = _ask_export_path(_export_file_name(), file_format)
     if not file_path:
         return
     write = _export_wxcorr_data if state.val_checkbox_windowed_xcorr.get() else _export_sxcorr_data
     try:
-        _while_exporting("data", lambda: write(file_path))
+        _while_exporting("data" if file_format == xlsx.XLSX else "csv", lambda: write(file_path, file_format))
     except Exception as e:
         messagebox.showerror("Export failed", str(e))
 
@@ -883,6 +955,8 @@ def _analysis_params():
     return {
         'batch_input_folder':         state.val_batch_input_folder.get(),
         'output_dir':                 state.val_batch_output_folder.get(),
+        'input_format':               input_format(),
+        'export_format':              state.val_batch_export_format.get() or xlsx.XLSX,
         'selected_sheet':             state.val_selected_sheet.get(),
         'sampling_rate':              state.val_sampling_rate.get(),
         'has_headers':                state.val_checkbox_data_has_headers.get(),
@@ -1089,17 +1163,19 @@ def _surrogate_run_finished(summary, settings, params, input_dir):
     _show_surrogate_summary(summary)
 
 
-def _export_surrogates(kind, extension, file_type, write):
-    """Asks where to save the last result and writes it there with write(file_path, run)."""
+def _export_surrogates(kind, file_format, write):
+    """Asks where to save the last result and writes it there with write(file_path, run). file_format: an extension."""
     run = state.dat_surrogate_run
     if run['result'] is None:
         return
-    file_path = filedialog.asksaveasfilename(
-        title="Save As",
-        defaultextension=extension,
-        initialfile=utils.output_name(utils.SURROGATES, os.path.basename(run['folder'])),
-        filetypes=((f"{file_type} files", f"*{extension}"),)
-    )
+    initial_name = utils.output_name(utils.SURROGATES, os.path.basename(run['folder']))
+    if file_format in xlsx.FILE_FORMATS:
+        file_path = _ask_export_path(initial_name, file_format)
+    else:
+        file_path = filedialog.asksaveasfilename(
+            title="Save As", defaultextension=f".{file_format}", initialfile=initial_name,
+            filetypes=((f"{file_format.upper()} files", f"*.{file_format}"),)
+        )
     if not file_path:
         return
     try:
@@ -1108,12 +1184,14 @@ def _export_surrogates(kind, extension, file_type, write):
         messagebox.showerror("Export failed", str(e))
 
 
-def export_surrogate_data():
-    """Writes the last result as xlsx, with the settings it was run with."""
-    _export_surrogates("surrogate data", ".xlsx", "XLSX",
-                       lambda path, run: export_surrogate_result(path, run['params'], run['folder'], run['result']))
+def export_surrogate_data(file_format=xlsx.XLSX):
+    """Writes the last result as xlsx or CSV, with the settings it was run with."""
+    _export_surrogates(
+        "surrogate data" if file_format == xlsx.XLSX else "surrogate csv", file_format,
+        lambda path, run: export_surrogate_result(path, run['params'], run['folder'], run['result'], file_format),
+    )
 
 
 def export_surrogate_plot():
     """Saves the figure of the last result as PNG."""
-    _export_surrogates("surrogate plot", ".png", "PNG", lambda path, run: export_surrogate_figure(path, run['result']))
+    _export_surrogates("surrogate plot", "png", lambda path, run: export_surrogate_figure(path, run['result']))

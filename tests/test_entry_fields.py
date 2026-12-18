@@ -119,15 +119,18 @@ def test_save_dialog_suggests_the_name(fake_state, monkeypatch, export, kind):
     assert suggested == ["BioSync_scc_ex1"]     # the same as batch, with .xlsx or .png
 
 
+BUTTON_TEXTS = {
+    'button_export_data': 'XLSX', 'button_export_csv': 'CSV', 'button_export_plot': 'Plots',
+    'button_export_surrogate_data': 'XLSX', 'button_export_surrogate_csv': 'CSV', 'button_export_surrogate_plot': 'Plots',
+}
+
+
 @pytest.fixture
 def export_buttons(fake_state, monkeypatch):
     import gui_updates
     window = FakeWidget(cursor="")
     buttons = {
-        'button_export_data': FakeWidget(toplevel=window, text='Export XLSX', state='normal'),
-        'button_export_plot': FakeWidget(toplevel=window, text='Export Plots', state='normal'),
-        'button_export_surrogate_data': FakeWidget(toplevel=window, text='Export XLSX', state='normal'),
-        'button_export_surrogate_plot': FakeWidget(toplevel=window, text='Export PNG', state='normal'),
+        key: FakeWidget(toplevel=window, text=text, state='normal') for key, text in BUTTON_TEXTS.items()
     }
     monkeypatch.setattr(gui_updates, "_w", {**buttons, 'label_surrogate_result': FakeWidget()})
     monkeypatch.setattr(gui_updates, "_export_button_texts", {})
@@ -149,8 +152,9 @@ def export_buttons(fake_state, monkeypatch):
 
 
 @pytest.mark.parametrize("kind, busy_button", [
-    ("data", "button_export_data"), ("plot", "button_export_plot"),
-    ("surrogate data", "button_export_surrogate_data"), ("surrogate plot", "button_export_surrogate_plot"),
+    ("data", "button_export_data"), ("csv", "button_export_csv"), ("plot", "button_export_plot"),
+    ("surrogate data", "button_export_surrogate_data"), ("surrogate csv", "button_export_surrogate_csv"),
+    ("surrogate plot", "button_export_surrogate_plot"),
 ])
 def test_window_shows_it_is_busy_while_exporting(export_buttons, kind, busy_button):
     seen = {}
@@ -161,16 +165,10 @@ def test_window_shows_it_is_busy_while_exporting(export_buttons, kind, busy_butt
         seen['text'] = export_buttons.buttons[busy_button].cget('text')
 
     callbacks._while_exporting(kind, write)
-    assert seen == {'cursor': 'watch', 'text': 'Exporting...', 'states': {
-        'button_export_data': 'disabled', 'button_export_plot': 'disabled',
-        'button_export_surrogate_data': 'disabled', 'button_export_surrogate_plot': 'disabled',
-    }}
+    assert seen == {'cursor': 'watch', 'text': 'Exporting...', 'states': {key: 'disabled' for key in BUTTON_TEXTS}}
     assert export_buttons.window.cursor == ""
     assert {key: button.options for key, button in export_buttons.buttons.items()} == {
-        'button_export_data': {'text': 'Export XLSX', 'state': 'normal'},
-        'button_export_plot': {'text': 'Export Plots', 'state': 'normal'},
-        'button_export_surrogate_data': {'text': 'Export XLSX', 'state': 'normal'},
-        'button_export_surrogate_plot': {'text': 'Export PNG', 'state': 'normal'},
+        key: {'text': text, 'state': 'normal'} for key, text in BUTTON_TEXTS.items()
     }
 
 
@@ -180,7 +178,7 @@ def test_failed_export_also_ends_the_busy_state(export_buttons):
 
     with pytest.raises(OSError):
         callbacks._while_exporting("data", write)
-    assert export_buttons.window.cursor == "" and export_buttons.buttons['button_export_data'].cget('text') == 'Export XLSX'
+    assert export_buttons.window.cursor == "" and export_buttons.buttons['button_export_data'].cget('text') == 'XLSX'
 
 
 def test_failed_plot_export_shows_an_error(fake_state, monkeypatch):

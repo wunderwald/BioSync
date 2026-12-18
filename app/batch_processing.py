@@ -41,7 +41,8 @@ def _process_dyad(file_path_a, file_path_b, output_dir, params, export=True, dya
             - 'max_lag_sxc' (int): Maximum lag for standard cross-correlation.
             - 'checkbox_absolute_corr_sxc' (bool): Indicates if absolute values should be used for standard cross-correlation.
             - 'checkbox_fr' (bool): Indicates if the signal type is fixed-rate.
-        export (bool, optional): If True, the results will be exported to an Excel file. Defaults to True.
+        export (bool, optional): If True, the results will be exported, as params['export_format'] says (xlsx by
+            default). Defaults to True.
         summary_row (dict, optional): Gets the dyad's values for the batch summary, see export.summary_values.
             Needs export.
     Returns:
@@ -51,8 +52,9 @@ def _process_dyad(file_path_a, file_path_b, output_dir, params, export=True, dya
     """
     
     # read data to workbooks
-    wb_a = xlsx.read_xlsx(file_path_a)
-    wb_b = xlsx.read_xlsx(file_path_b)
+    wb_a = xlsx.read_table_file(file_path_a)
+    wb_b = xlsx.read_table_file(file_path_b)
+    export_format = params.get('export_format', xlsx.XLSX)
 
     try:
         # create columns object from selected sheet
@@ -113,9 +115,8 @@ def _process_dyad(file_path_a, file_path_b, output_dir, params, export=True, dya
                     use_lag_filter=params['use_lag_filter'], lag_filter_min=params['lag_filter_min'], lag_filter_max=params['lag_filter_max'],
                     window_size=params['window_size'], max_lag=params['max_lag'], step_size=params['step_size']
                 )
-                output_file_name = f"{name}.xlsx"
-                output_file_path = os.path.join(output_dir, output_file_name)
-                export_wxcorr_data(output_file_path, export_params)
+                output_file_path = os.path.join(output_dir, f"{name}.{export_format}")
+                export_wxcorr_data(output_file_path, export_params, export_format)
 
                 plot_file_name = f"{name}.png"
                 plot_file_path = os.path.join(output_dir, plot_file_name)
@@ -132,9 +133,8 @@ def _process_dyad(file_path_a, file_path_b, output_dir, params, export=True, dya
             # export data and plot, making the plot first so that a failure leaves no files
             if export:
                 fig = plot_standard_cross_correlation(sxc_data=corr_data, signal_a=signal_a, signal_b=signal_b)
-                output_file_name = f"{name}.xlsx"
-                output_file_path = os.path.join(output_dir, output_file_name)
-                export_sxcorr_data(output_file_path, export_params)
+                output_file_path = os.path.join(output_dir, f"{name}.{export_format}")
+                export_sxcorr_data(output_file_path, export_params, export_format)
 
                 plot_file_name = f"{name}.png"
                 plot_file_path = os.path.join(output_dir, plot_file_name)
@@ -157,7 +157,7 @@ def _same_folder(path_a, path_b):
 # ---------------------------------------------------------------------------
 
 RESULT_FILE_PATTERNS = (
-    re.compile(rf"^{utils.OUTPUT_PREFIX}_({utils.WINDOWED}|{utils.STANDARD})_.+\.(xlsx|png)$"),
+    re.compile(rf"^{utils.OUTPUT_PREFIX}_({utils.WINDOWED}|{utils.STANDARD})_.+\.(xlsx|csv|png)$"),
     # the names of earlier versions, so that their results are found too
     re.compile(r"^wx_.+_wxcorr\.(xlsx|png)$"),
     re.compile(r"^.+_sxcorr\.(xlsx|png)$"),
@@ -184,7 +184,9 @@ def batch_process(params, progress=_no_progress):
         params (dict): A dictionary containing the following keys:
             - batch_input_folder (str): Path to the directory containing dyad folders.
             - output_dir (str): Path to the directory where output files will be saved.
-            - selected_sheet (str): Name of the sheet to be processed in the Excel files.
+            - input_format (str, optional): 'xlsx' (default) or 'csv', the files read in each dyad folder.
+            - export_format (str, optional): 'xlsx' (default) or 'csv', how the tables are written.
+            - selected_sheet (str): Name of the sheet to be processed in the Excel files (xlsx.CSV_SHEET for CSV).
             - has_headers (bool): Indicates if the Excel sheets have headers.
             - selected_column_a (str): Column name for the first signal.
             - selected_column_b (str): Column name for the second signal.
@@ -227,6 +229,8 @@ def batch_process(params, progress=_no_progress):
     if output_folder:
         dyad_folders.remove(output_folder)
         summary['warnings'].append(f"{output_folder}: skipped, because it is the output folder")
+    input_format = params.get('input_format', xlsx.XLSX)
+    export_format = params.get('export_format', xlsx.XLSX)
     all_wxcorr_results = []
     summary_rows = []
     for dyad_index, dyad_folder in enumerate(dyad_folders):
@@ -239,9 +243,9 @@ def batch_process(params, progress=_no_progress):
                          f"rename the folder to keep them")
             summary['warnings'].append(f"{dyad_folder}: {notes[-1]}")
         dyad_path = os.path.join(batch_input_folder, dyad_folder)
-        xlsx_files = utils.list_dyad_files(dyad_path)
+        xlsx_files = utils.list_dyad_files(dyad_path, input_format)
         if len(xlsx_files) < 2:
-            reason = f"needs 2 xlsx files, found {len(xlsx_files)}"
+            reason = f"needs 2 {input_format} files, found {len(xlsx_files)}"
             summary['failed'].append((dyad_folder, reason))
             row.update(status='failed', note=reason)
             continue
@@ -249,7 +253,7 @@ def batch_process(params, progress=_no_progress):
         row.update(file_a=file_a, file_b=file_b)
         if len(xlsx_files) > 2:
             caveat = "" if sheets_match else ", because no two have the same sheets"
-            notes.append(f"found {len(xlsx_files)} xlsx files, used {file_a} and {file_b}{caveat}")
+            notes.append(f"found {len(xlsx_files)} {input_format} files, used {file_a} and {file_b}{caveat}")
             summary['warnings'].append(f"{dyad_folder}: {notes[-1]}")
         file_path_a = os.path.join(dyad_path, file_a)
         file_path_b = os.path.join(dyad_path, file_b)
@@ -268,8 +272,9 @@ def batch_process(params, progress=_no_progress):
 
     if summary_rows:
         analysis = utils.WINDOWED if params['checkbox_windowed_xcorr'] else utils.STANDARD
-        summary['summary_file'] = f"{utils.output_name(analysis, 'summary')}.xlsx"
-        export_batch_summary(os.path.join(output_dir, summary['summary_file']), summary_rows, params)
+        summary_path = os.path.join(output_dir, f"{utils.output_name(analysis, 'summary')}.{export_format}")
+        written = export_batch_summary(summary_path, summary_rows, params, export_format)
+        summary['summary_file'] = os.path.basename(written[0])     # as CSV, the table of dyads
 
     # export group-average heatmap after all dyads are processed
     if params['checkbox_windowed_xcorr'] and all_wxcorr_results:
@@ -281,9 +286,9 @@ def batch_process(params, progress=_no_progress):
         avg_wxcorr = average_wxcorr_matrices(all_wxcorr_results, min_lag, params['checkbox_average_windows'])
         if avg_wxcorr:
             export_avg_wxcorr_data(
-                os.path.join(output_dir, f"{GROUP_AVERAGE_NAME}.xlsx"),
+                os.path.join(output_dir, f"{GROUP_AVERAGE_NAME}.{export_format}"),
                 avg_wxcorr, len(all_wxcorr_results), params,
-                window_counts=[len(wxcorr) for wxcorr in all_wxcorr_results], batch=True,
+                window_counts=[len(wxcorr) for wxcorr in all_wxcorr_results], batch=True, file_format=export_format,
             )
             fig = plot_windowed_cross_correlation(
                 wxc_data=avg_wxcorr,

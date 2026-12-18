@@ -261,13 +261,22 @@ surrogate_plot = {'before_run': [text.get_text() for text in corr_plot.canvas.fi
 
 
 def export_state():
-    data, plot = widgets['button_export_surrogate_data'], widgets['button_export_surrogate_plot']
+    buttons = [widgets[key] for key in ('button_export_surrogate_data', 'button_export_surrogate_csv',
+                                        'button_export_surrogate_plot')]
     return {
-        'buttons': (data.cget('text'), data.cget('state'), plot.cget('text'), plot.cget('state')),
+        'buttons': [value for button in buttons for value in (button.cget('text'), button.cget('state'))],
         'text': widgets['label_surrogate_result'].cget('text'),
-        'below_run': data.winfo_rooty() > widgets['button_random_pair'].winfo_rooty(),
-        'side_by_side': data.winfo_rooty() == plot.winfo_rooty() and data.winfo_rootx() < plot.winfo_rootx(),
+        'below_run': buttons[0].winfo_rooty() > widgets['button_random_pair'].winfo_rooty(),
+        'side_by_side': in_a_row(buttons),
     }
+
+
+def in_a_row(buttons):
+    """Next to each other, left to right, and inside the panel."""
+    panel_right = tabview.winfo_rootx() + tabview.winfo_width()
+    return (len({button.winfo_rooty() for button in buttons}) == 1
+            and [button.winfo_rootx() for button in buttons] == sorted(button.winfo_rootx() for button in buttons)
+            and buttons[-1].winfo_rootx() + buttons[-1].winfo_width() <= panel_right)
 
 
 surrogate_plot['export_before'] = export_state()
@@ -288,6 +297,52 @@ corr_plot.UPDATE()
 settle()
 surrogate_plot['other_tab_axes_titles'] = [ax.get_title() for ax in corr_plot.canvas.figure.axes][:1]
 report['surrogate_plot'] = surrogate_plot
+
+
+def tab_scrolls(name):
+    scroll_area = tabview.tab(name).winfo_children()[0]
+    scrollbar = next(child for child in scroll_area.winfo_children() if 'Scrollbar' in type(child).__name__)
+    return bool(scrollbar.winfo_ismapped())
+
+
+# the export buttons, and the format of a batch's tables
+tabview._segmented_button_callback("Export & Batch")
+settle()
+export_buttons = [widgets[key] for key in ('button_export_data', 'button_export_csv', 'button_export_plot')]
+report['export_tab'] = {
+    'buttons': [button.cget('text') for button in export_buttons],
+    'in_a_row': in_a_row(export_buttons),
+    'batch_format_shown': shown('switch_batch_export_format'),
+    'batch_format_above_run': widgets['switch_batch_export_format'].winfo_rooty() < widgets['button_batch'].winfo_rooty(),
+}
+
+# CSV files: the same EDA data, loaded by switching the format
+for name in ("A", "B"):
+    with open(os.path.join(eda_folder, f"{name}.csv"), "w") as file:
+        file.write("EDA\n" + "".join(f"{float(value)!r}\n" for value in 1 + 0.3 * np.sin(np.arange(3000) / 50)))
+tabview._segmented_button_callback("Input Data")
+settle()
+
+
+def input_state():
+    return {
+        'file_a': os.path.basename(state.val_selected_file_a.get()), 'valid': state.val_INPUT_DATA_VALID.get(),
+        'reason': state.val_input_error.get(),
+        'sheet_shown': shown('dropdown_select_sheet') and shown('label_select_sheet'),
+        'column': state.val_selected_column.get(), 'scrolls': tab_scrolls("Input Data"),
+        'switch_above_picker': widgets['switch_input_format'].winfo_rooty() < widgets['label_dir_picker'].winfo_rooty(),
+    }
+
+
+report['input_formats'] = {'xlsx': input_state()}
+widgets['switch_input_format']._buttons_dict["CSV"].invoke()
+corr_plot.flush_update()
+settle()
+report['input_formats']['csv'] = input_state()
+widgets['switch_input_format']._buttons_dict["XLSX"].invoke()
+corr_plot.flush_update()
+settle()
+report['input_formats']['xlsx_again'] = input_state()
 report['callback_errors'] = errors
 print(json.dumps(report), flush=True)
 os._exit(0)     # skips Tk's slow and noisy shutdown

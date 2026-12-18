@@ -1,6 +1,7 @@
 import os
 import utils
 import state
+import xlsx
 import validation
 from measures import MEAN_ABS_R, MEAN_ABS_R_MAX, MEAN_R, R_AT_LAG_0
 from signal_processing import EVENT_BASED_SAMPLING_RATE_HZ
@@ -29,6 +30,8 @@ def setup_traces():
     state.val_selected_file_b.trace_add('write', update_dir_picker_label)
 
     state.val_input_error.trace_add('write', update_input_data_validation_error)
+    state.val_input_format.trace_add('write', update_sheet_choice_visibility)
+    update_sheet_choice_visibility()
 
     state.val_WINDOW_SIZE_VALID.trace_add('write', update_window_size_entry_on_validation)
     state.val_MAX_LAG_VALID.trace_add('write', update_max_lag_entry_on_validation)
@@ -128,12 +131,21 @@ def _set_dropdowns_invalid(invalid):
         dropdown.configure(**(INVALID_DROPDOWN_COLORS if invalid else _normal_dropdown_colors[key]))
 
 
+def update_sheet_choice_visibility(*args):
+    """A CSV file has no sheets, so there is only a column to choose."""
+    for key in ('label_select_sheet', 'dropdown_select_sheet'):
+        if state.val_input_format.get() == xlsx.CSV:
+            _w[key].grid_remove()
+        else:
+            _w[key].grid()
+
+
 def update_input_data_validation_error(*args):
     reason = state.val_input_error.get()
     _set_dropdowns_invalid(bool(reason))
     if reason:
         _w['error_label_input_data'].configure(text=f"Data is invalid: {reason}")
-        _w['error_label_input_data'].grid(row=10, column=0, columnspan=2, sticky="w", padx=10, pady=0)
+        _w['error_label_input_data'].grid(row=11, column=0, columnspan=2, sticky="w", padx=10, pady=0)
     else:
         _w['error_label_input_data'].grid_forget()
 
@@ -258,15 +270,21 @@ def update_max_lag_entry_on_validation_sxc(*args):
 # UPDATE FUNCTIONS — export & batch
 # ---------------------------------------------------------------------------
 
+CORRELATION_EXPORT_BUTTONS = ('button_export_data', 'button_export_csv', 'button_export_plot')
+SURROGATE_EXPORT_BUTTONS = ('button_export_surrogate_data', 'button_export_surrogate_csv', 'button_export_surrogate_plot')
+
+
 def update_active_state_export_button(*args):
     state_str = "normal" if validation.check_export_ready() else "disabled"
-    _w['button_export_data'].configure(state=state_str)
-    _w['button_export_plot'].configure(state=state_str)
+    for key in CORRELATION_EXPORT_BUTTONS:
+        _w[key].configure(state=state_str)
 
 
+# the kind of export, as callbacks._while_exporting gets it, and its button
 _EXPORT_BUTTONS = {
-    'data': 'button_export_data', 'plot': 'button_export_plot',
-    'surrogate data': 'button_export_surrogate_data', 'surrogate plot': 'button_export_surrogate_plot',
+    'data': 'button_export_data', 'csv': 'button_export_csv', 'plot': 'button_export_plot',
+    'surrogate data': 'button_export_surrogate_data', 'surrogate csv': 'button_export_surrogate_csv',
+    'surrogate plot': 'button_export_surrogate_plot',
 }
 _export_button_texts = {}
 
@@ -415,5 +433,5 @@ def update_surrogate_export(*args):
     text = state.val_surrogate_result_text.get()
     _w['label_surrogate_result'].configure(text=text or NO_SURROGATE_RESULT_TEXT)
     can_export = bool(text) and not state.val_job_running.get() and not state.val_exporting.get()
-    for key in ('button_export_surrogate_data', 'button_export_surrogate_plot'):
+    for key in SURROGATE_EXPORT_BUTTONS:
         _w[key].configure(state="normal" if can_export else "disabled")

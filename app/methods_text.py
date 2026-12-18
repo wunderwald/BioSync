@@ -1,6 +1,7 @@
 """
 A methods paragraph for papers: what BioSync did, built from the settings of an export, never from its results.
-Every exported xlsx file has it in its last sheet (METHODS_SHEET), in a single cell, ready to paste.
+Every export has it as its last table (METHODS_SHEET), in a single cell, ready to paste: the last sheet of an xlsx
+file, or a CSV file of its own.
 """
 from measures import MEAN_ABS_R, MEAN_ABS_R_MAX, MEAN_R, R_AT_LAG_0
 from signal_processing import EVENT_BASED_SAMPLING_RATE_HZ

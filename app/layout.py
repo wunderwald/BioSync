@@ -6,6 +6,7 @@ import validation
 import callbacks as cb
 from measures import MEASURES
 from surrogates import BLOCKS, REPAIRED, SURROGATE_DISTRIBUTION, WELCH
+from xlsx import CSV, XLSX
 
 
 DROPDOWN_WIDTH = 240
@@ -15,6 +16,10 @@ TABVIEW_WIDTH = 422 + SCROLLBAR_SPACE
 PATH_LABEL_WRAP = 220  # long folder names wrap instead of running out of the fixed-size tabview
 PARAMETER_ENTRY_WIDTH = 80
 PARAMETER_SECONDS_WIDTH = 60  # room for values like -19.8 s, so that the panel keeps its width
+EXPORT_BUTTON_WIDTH = 110     # three export buttons fit in a row
+
+# what the format switches show for each format
+FILE_FORMAT_LABELS = {"XLSX": XLSX, "CSV": CSV}
 
 # what the Surrogates tab shows for each choice
 SURROGATE_METHOD_LABELS = {"Shuffled blocks": BLOCKS, "Re-paired people": REPAIRED}
@@ -62,6 +67,28 @@ def _scrollable(tab):
     content.bind('<Configure>', show_scrollbar_if_needed, add='+')
     content._parent_canvas.bind('<Configure>', show_scrollbar_if_needed, add='+')
     return content
+
+
+def _file_format_switch(parent, variable):
+    """XLSX | CSV, setting variable to xlsx.XLSX or xlsx.CSV."""
+    labels = {file_format: label for label, file_format in FILE_FORMAT_LABELS.items()}
+    switch = tk.CTkSegmentedButton(
+        parent, values=list(FILE_FORMAT_LABELS), command=lambda label: variable.set(FILE_FORMAT_LABELS[label]),
+    )
+    switch.set(labels[variable.get()])
+    return switch
+
+
+def _export_buttons(parent, export_tables, export_plot, **options):
+    """XLSX, CSV and Plots in a row. export_tables is called with the format, export_plot without."""
+    buttons = []
+    for column, (text, command) in enumerate((
+        ("XLSX", lambda: export_tables(XLSX)), ("CSV", lambda: export_tables(CSV)), ("Plots", export_plot),
+    )):
+        button = _button_opening_a_dialog(parent, command, text=text, width=EXPORT_BUTTON_WIDTH, **options)
+        button.grid(row=0, column=column, padx=10, pady=10, sticky='w')
+        buttons.append(button)
+    return buttons
 
 
 def _parameter_row(parent, row, name, variable, validator):
@@ -218,17 +245,15 @@ def _build_surrogates_tab(tab, validate_numeric_input):
     label_result.grid(row=1, column=0, sticky='w', padx=10, pady=(0, 4))
     frame_export_buttons = tk.CTkFrame(group_export, fg_color='transparent')
     frame_export_buttons.grid(row=2, column=0, sticky='w', padx=0, pady=0)
-    button_export_data = _button_opening_a_dialog(frame_export_buttons, cb.export_surrogate_data, text='Export XLSX',
-                                                  state="disabled")
-    button_export_data.grid(row=0, column=0, padx=10, pady=10, sticky='w')
-    button_export_plot = _button_opening_a_dialog(frame_export_buttons, cb.export_surrogate_plot, text='Export PNG',
-                                                  state="disabled")
-    button_export_plot.grid(row=0, column=1, padx=10, pady=10, sticky='w')
+    button_export_data, button_export_csv, button_export_plot = _export_buttons(
+        frame_export_buttons, cb.export_surrogate_data, cb.export_surrogate_plot, state="disabled"
+    )
 
     return {
         'label_random_pair_input_folder':    label_input_folder,
         'label_surrogate_result':            label_result,
         'button_export_surrogate_data':      button_export_data,
+        'button_export_surrogate_csv':       button_export_csv,
         'button_export_surrogate_plot':      button_export_plot,
         'button_random_pair':                button_run,
         'segmented_surrogate_method':        segmented_method,
@@ -295,37 +320,42 @@ def build_layout(app, validate_numeric_input, validate_signed_numeric_input):
     label_input_data = tk.CTkLabel(subgroup_input_data, text="Input Data", font=("Arial", 20, "bold"))
     label_input_data.grid(row=0, column=0, columnspan=2, pady=20, padx=10, sticky='w')
 
+    # the format of the files to read, also in batch processing and the surrogate analysis
+    switch_input_format = _file_format_switch(subgroup_input_data, state.val_input_format)
+    switch_input_format.grid(row=1, column=0, sticky="w", padx=10, pady=5)
+
     button_file_picker = _button_opening_a_dialog(subgroup_input_data, cb.open_dir_picker, text="Choose Dyad Folder")
-    button_file_picker.grid(row=1, column=0, sticky="w", padx=10, pady=5)
+    button_file_picker.grid(row=2, column=0, sticky="w", padx=10, pady=5)
 
     label_dir_picker = tk.CTkLabel(subgroup_input_data, text="No folder selected.", font=("Arial", 14, "bold"), wraplength=TAB_WIDTH - 20)
-    label_dir_picker.grid(row=2, column=0, sticky="w", padx=10, pady=5)
+    label_dir_picker.grid(row=3, column=0, sticky="w", padx=10, pady=5)
 
+    # hidden for CSV files, which have no sheets, see gui_updates.update_sheet_choice_visibility
     label_select_sheet = tk.CTkLabel(subgroup_input_data, text="Select Sheet", font=("Arial", 14, "bold"))
-    label_select_sheet.grid(row=3, column=0, sticky="w", padx=10, pady=5)
+    label_select_sheet.grid(row=4, column=0, sticky="w", padx=10, pady=5)
 
     dropdown_select_sheet = tk.CTkOptionMenu(
         subgroup_input_data, values=['- None -'],
         command=cb.on_dropdown_select_sheet_change,
         variable=state.val_selected_sheet, width=DROPDOWN_WIDTH, dynamic_resizing=False
     )
-    dropdown_select_sheet.grid(row=4, column=0, sticky="w", padx=10, pady=5)
+    dropdown_select_sheet.grid(row=5, column=0, sticky="w", padx=10, pady=5)
 
     label_select_column = tk.CTkLabel(subgroup_input_data, text="Select Column", font=("Arial", 14, "bold"))
-    label_select_column.grid(row=6, column=0, sticky="w", padx=10, pady=5)
+    label_select_column.grid(row=7, column=0, sticky="w", padx=10, pady=5)
 
     dropdown_select_column = tk.CTkOptionMenu(
         subgroup_input_data, values=['- None -'],
         command=cb.on_dropdown_select_column_change,
         variable=state.val_selected_column, width=DROPDOWN_WIDTH, dynamic_resizing=False
     )
-    dropdown_select_column.grid(row=7, column=0, sticky="w", padx=10, pady=5)
+    dropdown_select_column.grid(row=8, column=0, sticky="w", padx=10, pady=5)
 
     checkbox_data_has_headers = tk.CTkCheckBox(
         subgroup_input_data, text='columns have headers',
         variable=state.val_checkbox_data_has_headers
     )
-    checkbox_data_has_headers.grid(row=8, column=0, sticky="w", padx=10, pady=5)
+    checkbox_data_has_headers.grid(row=9, column=0, sticky="w", padx=10, pady=5)
 
     error_label_input_data = tk.CTkLabel(
         subgroup_input_data, text='Data is invalid.', text_color='red', justify='left', wraplength=TAB_WIDTH - 20
@@ -570,11 +600,9 @@ def build_layout(app, validate_numeric_input, validate_signed_numeric_input):
     subsubgroup_export_buttons = tk.CTkFrame(subgroup_export)
     subsubgroup_export_buttons.grid(row=1, column=0, columnspan=2, padx=0, pady=0)
 
-    button_export_data = _button_opening_a_dialog(subsubgroup_export_buttons, cb.export_data, text='Export XLSX')
-    button_export_data.grid(row=1, column=0, padx=10, pady=10)
-
-    button_export_plot = _button_opening_a_dialog(subsubgroup_export_buttons, cb.export_plot, text='Export Plots')
-    button_export_plot.grid(row=1, column=1, padx=10, pady=10)
+    button_export_data, button_export_csv, button_export_plot = _export_buttons(
+        subsubgroup_export_buttons, cb.export_data, cb.export_plot
+    )
 
     # Batch processing subgroup
     subgroup_batch = tk.CTkFrame(tab_export_batch)
@@ -605,6 +633,12 @@ def build_layout(app, validate_numeric_input, validate_signed_numeric_input):
     label_output_dir = tk.CTkLabel(subgroup_batch, text="No folder selected.", wraplength=PATH_LABEL_WRAP)
     label_output_dir.grid(row=3, column=1, padx=10, sticky='w')
 
+    frame_batch_export_format = tk.CTkFrame(subgroup_batch, fg_color='transparent')
+    frame_batch_export_format.grid(row=5, column=0, columnspan=2, padx=0, pady=0, sticky='w')
+    tk.CTkLabel(frame_batch_export_format, text="Save tables as").grid(row=0, column=0, padx=10, pady=5, sticky='w')
+    switch_batch_export_format = _file_format_switch(frame_batch_export_format, state.val_batch_export_format)
+    switch_batch_export_format.grid(row=0, column=1, padx=(0, 10), pady=5, sticky='w')
+
     button_batch = _button_opening_a_dialog(
         subgroup_batch, cb.handle_run_batch_button, text='Run batch process', state="disabled"
     )
@@ -628,7 +662,10 @@ def build_layout(app, validate_numeric_input, validate_signed_numeric_input):
         'group_plot':                          group_plot,
         'label_dir_picker':                    label_dir_picker,
         'error_label_input_data':              error_label_input_data,
+        'label_select_sheet':                  label_select_sheet,
         'dropdown_select_sheet':               dropdown_select_sheet,
+        'switch_input_format':                 switch_input_format,
+        'switch_batch_export_format':          switch_batch_export_format,
         'dropdown_select_column':              dropdown_select_column,
         'label_window_size_seconds':           label_window_size_seconds,
         'label_step_size_seconds':             label_step_size_seconds,
@@ -649,6 +686,7 @@ def build_layout(app, validate_numeric_input, validate_signed_numeric_input):
         'entry_max_lag_sxc':                   entry_max_lag_sxc,
         'error_label_max_lag_sxc':             error_label_max_lag_sxc,
         'button_export_data':                  button_export_data,
+        'button_export_csv':                   button_export_csv,
         'button_export_plot':                  button_export_plot,
         'subgroup_windowed_xcorr_parameters':  subgroup_windowed_xcorr_parameters,
         'subgroup_standard_xcorr_parameters':  subgroup_standard_xcorr_parameters,

@@ -87,12 +87,16 @@ def _file_hash(file_path):
         return hashlib.sha256(file.read()).hexdigest()
 
 
-def _files_without_sheet(input_dir, dyad_folders, sheet):
+def _input_format(params):
+    return params.get('input_format', xlsx.XLSX)
+
+
+def _files_without_sheet(input_dir, dyad_folders, sheet, file_format=xlsx.XLSX):
     """(file path, reason) of each recording that doesn't have the sheet, such as a result file in a dyad folder."""
     left_out = []
     for dyad_folder in dyad_folders:
         dyad_path = os.path.join(input_dir, dyad_folder)
-        for file_name in utils.list_dyad_files(dyad_path):
+        for file_name in utils.list_dyad_files(dyad_path, file_format):
             file_path = os.path.join(dyad_path, file_name)
             sheet_names = xlsx.read_sheet_names(file_path)
             if sheet_names is None:
@@ -102,13 +106,14 @@ def _files_without_sheet(input_dir, dyad_folders, sheet):
     return left_out
 
 
-def _eligible_random_pairs(input_dir, dyad_folders, excluded=()):
+def _eligible_random_pairs(input_dir, dyad_folders, excluded=(), file_format=xlsx.XLSX):
     """
     Lists the pairs of recordings that can be used as random pairs. 
     Args:
         input_dir (str): Path to the input directory containing dyad folders with Excel files.
         dyad_folders (list): Names of the dyad folders, in a fixed order.
         excluded (collection): File paths to leave out, see _files_without_sheet.
+        file_format (str): The files to read, 'xlsx' or 'csv'.
     Returns:
         list: (file_path_a, file_path_b) pairs, in a fixed order.
     """
@@ -117,7 +122,7 @@ def _eligible_random_pairs(input_dir, dyad_folders, excluded=()):
     for dyad_folder in dyad_folders:
         dyad_path = os.path.join(input_dir, dyad_folder)
         recordings = set()
-        for file_name in utils.list_dyad_files(dyad_path):
+        for file_name in utils.list_dyad_files(dyad_path, file_format):
             file_path = os.path.join(dyad_path, file_name)
             if file_path in excluded:
                 continue
@@ -134,8 +139,9 @@ def _eligible_random_pairs(input_dir, dyad_folders, excluded=()):
 
 def _random_pair_candidates(input_dir, dyad_folders, params):
     """The eligible pairs and the left-out files. Raises ValueError if no pair is possible."""
-    left_out = _files_without_sheet(input_dir, dyad_folders, params['selected_sheet'])
-    eligible_pairs = _eligible_random_pairs(input_dir, dyad_folders, {path for path, _ in left_out})
+    left_out = _files_without_sheet(input_dir, dyad_folders, params['selected_sheet'], _input_format(params))
+    eligible_pairs = _eligible_random_pairs(input_dir, dyad_folders, {path for path, _ in left_out},
+                                            _input_format(params))
     if not eligible_pairs:
         reason = "all recordings are the same person or share a dyad folder"
         if left_out:
@@ -226,7 +232,7 @@ class _Recordings:
         return self.signals[key]
 
     def _read(self, file_path, column):
-        workbook = xlsx.read_xlsx(file_path)
+        workbook = xlsx.read_table_file(file_path)
         name = os.path.basename(file_path)
         if self.sheet not in workbook:
             raise ValueError(f"{name} has no sheet '{self.sheet}'")
@@ -236,12 +242,12 @@ class _Recordings:
         return columns[column]
 
 
-def _real_dyads(input_dir, dyad_folders):
+def _real_dyads(input_dir, dyad_folders, file_format=xlsx.XLSX):
     """(folder name, file path A, file path B) of each folder with at least two recordings."""
     dyads = []
     for dyad_folder in dyad_folders:
         dyad_path = os.path.join(input_dir, dyad_folder)
-        file_names = utils.list_dyad_files(dyad_path)
+        file_names = utils.list_dyad_files(dyad_path, file_format)
         if len(file_names) >= 2:
             file_a, file_b, _ = xlsx.choose_dyad_files(dyad_path, file_names)
             dyads.append((dyad_folder, os.path.join(dyad_path, file_a), os.path.join(dyad_path, file_b)))
@@ -300,7 +306,7 @@ def repaired_pair_test(params, input_dir, n_surrogates=1000, progress=_no_progre
         raise ValueError("At least one surrogate set is needed.")
 
     dyad_folders = _dyad_folders(input_dir)
-    real_dyads = _real_dyads(input_dir, dyad_folders)
+    real_dyads = _real_dyads(input_dir, dyad_folders, _input_format(params))
     eligible_pairs, left_out = _random_pair_candidates(input_dir, dyad_folders, params)
 
     rng = random.Random(seed)
@@ -432,7 +438,7 @@ def block_shuffle_test(params, input_dir, block_length, n_surrogates=1000, progr
     if block_length < 1:
         raise ValueError("A block needs at least one sample.")
 
-    real_dyads = _real_dyads(input_dir, _dyad_folders(input_dir))
+    real_dyads = _real_dyads(input_dir, _dyad_folders(input_dir), _input_format(params))
     rng = random.Random(seed)
     recordings = _Recordings(params)
     failures = []
@@ -521,7 +527,7 @@ def welch_random_pair_test(params, input_dir, n_random_pairs=100, progress=_no_p
     eligible_pairs, left_out = _random_pair_candidates(input_dir, dyad_folders, params)
     rng = random.Random(seed)
     random_pairs = _draw_random_pairs(eligible_pairs, n_random_pairs, rng)
-    real_dyads = _real_dyads(input_dir, dyad_folders)
+    real_dyads = _real_dyads(input_dir, dyad_folders, _input_format(params))
 
     recordings = _Recordings(params)
     analysed = {}
@@ -658,12 +664,13 @@ def plan_summary(choice, config, n_dyads=None):
     return sentence
 
 
-def folder_overview(input_dir):
+def folder_overview(input_dir, file_format=xlsx.XLSX):
     """
     The dyads in a folder, and about how many random pairs they allow, from the file names alone, so that it is
     quick enough for the app. The analysis tells copies of a recording apart by content and can find fewer pairs.
     """
-    dyad_files = [len(utils.list_dyad_files(os.path.join(input_dir, folder))) for folder in _dyad_folders(input_dir)]
+    dyad_files = [len(utils.list_dyad_files(os.path.join(input_dir, folder), file_format))
+                  for folder in _dyad_folders(input_dir)]
     dyad_files = [n for n in dyad_files if n]
     n_recordings = sum(dyad_files)
     n_pairs = math.comb(n_recordings, 2) - sum(math.comb(n, 2) for n in dyad_files)

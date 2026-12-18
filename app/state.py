@@ -3,6 +3,7 @@ from analysis import AnalysisConfig
 from measures import MEAN_R
 from plot import plot_init
 from surrogates import BLOCKS, DEFAULT_SURROGATES, SURROGATE_DISTRIBUTION
+from xlsx import XLSX
 
 # ----------------------
 # DEFAULTS / INIT VALUES
@@ -61,6 +62,8 @@ val_lag_filter_max_input             = None
 val_checkbox_average_windows         = None
 val_checkbox_show_sigmoid_correlations = None
 val_checkbox_standardise             = None
+val_input_format                     = None
+val_batch_export_format              = None
 val_selected_dyad_dir                = None
 val_selected_file_a                  = None
 val_selected_file_b                  = None
@@ -152,7 +155,7 @@ def init_state(retina):
     global val_checkbox_lag_filter, val_lag_filter_min, val_lag_filter_max
     global val_lag_filter_min_input, val_lag_filter_max_input
     global val_checkbox_average_windows, val_checkbox_show_sigmoid_correlations
-    global val_checkbox_standardise, val_selected_dyad_dir
+    global val_checkbox_standardise, val_selected_dyad_dir, val_input_format, val_batch_export_format
     global val_selected_file_a, val_selected_file_b, val_data_length
     global val_selected_sheet, val_selected_column
     global val_checkbox_data_has_headers, val_batch_input_folder, val_batch_output_folder
@@ -203,6 +206,8 @@ def init_state(retina):
     val_checkbox_average_windows           = tk.BooleanVar(value=False)
     val_checkbox_show_sigmoid_correlations = tk.BooleanVar(value=False)
     val_checkbox_standardise               = tk.BooleanVar(value=False)
+    val_input_format                       = tk.StringVar(value=XLSX)   # the files read, xlsx or csv
+    val_batch_export_format                = tk.StringVar(value=XLSX)   # how batch processing writes tables
     val_selected_dyad_dir                  = tk.StringVar(value='')
     val_selected_file_a                    = tk.StringVar(value='')
     val_selected_file_b                    = tk.StringVar(value='')
@@ -237,7 +242,7 @@ def init_state(retina):
     val_dfa_text                           = tk.StringVar(value='DFA: no data')
     val_stationarity_text                  = tk.StringVar(value='KPSS: no data')
     val_input_error                        = tk.StringVar(value='')  # why the loaded data can't be used, if it can't
-    val_exporting                          = tk.StringVar(value='')  # 'data' or 'plot' while an export runs
+    val_exporting                          = tk.StringVar(value='')  # the export button's kind while it runs
 
     # data containers
     dat_plot_data['fig'] = plot_init(is_retina=retina)

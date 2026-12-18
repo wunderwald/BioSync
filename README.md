@@ -31,12 +31,12 @@ Download this repository (green **Code** button → **Download ZIP**) and unzip 
 
 1. **Input Data tab:** click **Choose Dyad Folder** and pick `ex1_drifting_coupling`. Select the sheet **IBI Series** and the column **IBI_ms**. BioSync recognises the data as event-based and resamples it to 5 Hz. Both signals appear in the plot.
 2. **Correlation tab:** the heatmap shows the correlation of the two signals for each window (horizontal) and lag (vertical). With the default settings (windows of 30 s, moved by 15 s, lags up to ±6 s), a band appears at lag 0 in the middle of the recording: the simulated synchrony. Change the settings and watch the plots update. Load `ex2_leader_follower` to see the band move to a positive lag, where A leads B.
-3. **Export & Batch tab:** **Export XLSX** and **Export Plots** save the result of the loaded dyad. For **batch processing**, select `dyads_simulated` as input folder and any empty folder as output folder: BioSync analyses every dyad with the current settings and writes a summary with one row per dyad.
+3. **Export & Batch tab:** **XLSX**, **CSV** and **Plots** save the result of the loaded dyad. For **batch processing**, select `dyads_simulated` as input folder and any empty folder as output folder: BioSync analyses every dyad with the current settings and writes a summary with one row per dyad.
 4. **Surrogates tab:** select `dyads_simulated` and click **Run surrogate analysis**. BioSync tests whether each dyad is more coupled than versions of itself with partner B's signal cut into blocks and shuffled.
 
 ### 3. Prepare your own data
 
-BioSync reads one folder per dyad, with one Excel file (`.xlsx`) per person:
+BioSync reads one folder per dyad, with one file per person: Excel (`.xlsx`) or CSV (`.csv`), as set by the **XLSX | CSV** switch above **Choose Dyad Folder** (see [Working with CSV files](#working-with-csv-files)):
 
 ```
 my_study/
@@ -47,7 +47,7 @@ my_study/
 │   └── ...
 ```
 
-- **Same sheet and column in both files:** both files of a dyad need a sheet and a column of the same name, which you choose in the app from dropdowns. Use the same names for all dyads if you want to batch-process them.
+- **Same sheet and column in both files:** both files of a dyad need a sheet and a column of the same name, which you choose in the app from dropdowns. CSV files have no sheets, only columns. Use the same names for all dyads if you want to batch-process them.
 - **Order:** the file that comes first in alphabetical order is person A.
 - **Numbers only:** the column must contain only numbers, without empty cells. Handle missing values before loading.
 - **More files:** if a folder holds more than two files, BioSync uses the first two with the same sheets and says which. Files whose name starts with `BioSync_`, such as results, are ignored.
@@ -58,7 +58,6 @@ my_study/
 **Fixed-rate data,** such as EDA, has one value per sample, recorded at the same rate for both people and starting at the same moment. If the sheet has a time column next to the data, BioSync reads the sampling rate from it; otherwise you can enter the rate, so that parameters are also shown in seconds.
 
 **Converting your files:**
-- **CSV:** the [CSV scripts](#working-with-csv-files) convert CSV files to xlsx and back.
 - **Group recordings:** `utils/group_to_dyads.py` turns recordings of groups (one folder per person, one file per condition) into one folder for every possible pair and condition. Set the paths at the top of the script.
 
 ## Installing BioSync
@@ -131,11 +130,14 @@ BioSync/
 
 ## Working with CSV files
 
-BioSync reads and writes xlsx files. Two small scripts in `utils/` convert to and from CSV, using the same Python environment as the app:
+BioSync reads and writes CSV files as well as xlsx files:
+
+- **Reading:** set the switch above **Choose Dyad Folder** on the Input Data tab to **CSV**. Batch processing and the surrogate analysis then read CSV files too. Values can be separated by commas, with a decimal point (`1.5`), or by semicolons or tabs, with a decimal comma (`1,5`), as Excel saves CSV files in many languages. A file with a single column of decimal commas needs a header row. Files can be UTF-8 or Windows-1252 encoded.
+- **Writing:** the **CSV** buttons, and **Save tables as CSV** for batch processing, write one CSV file per table, named `<name>_<table>.csv`, such as `BioSync_wcc_dyad1_windows.csv`. They use commas, a decimal point and UTF-8, which R and pandas read by default. Plots are PNG files either way.
+
+Two small scripts in `utils/` convert single files, using the same Python environment as the app:
 
 ```bash
-python utils/csv_to_xlsx.py recording.csv --sheet "IBI Series"   # recording.xlsx, readable by BioSync
-python utils/xlsx_to_csv.py BioSync_wcc_dyad1.xlsx               # one CSV file per sheet of a result
+python utils/csv_to_xlsx.py recording.csv --sheet "IBI Series"   # recording.xlsx
+python utils/xlsx_to_csv.py BioSync_wcc_dyad1.xlsx               # one CSV file per sheet
 ```
-
-Give both recordings of a dyad the same `--sheet` name, as BioSync reads the same sheet and column from both. Comma- and semicolon-separated files both work, the latter with decimal commas as Excel saves them in many languages.

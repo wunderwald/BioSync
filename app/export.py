@@ -13,7 +13,8 @@ from surrogates import BLOCKS, REPAIRED, SIGNIFICANCE_LEVEL, WELCH, result_summa
 
 # ---------------------------------------------------------------------------
 # CORRELATION RESULTS
-# Each file is a set of tables, one per sheet, so that programs can read any of them in one call:
+# Each export is a set of tables, as the sheets of one xlsx file or as one CSV file each (xlsx.write_tables), so that
+# programs can read any of them in one call:
 #   metadata       name, value and note of each setting and single result
 #   windows        one row per window (windowed)
 #   correlations   windows × lags (windowed), or one row per lag (standard)
@@ -37,12 +38,18 @@ def _base_name(path):
     return os.path.basename(path) if path else None
 
 
+def _sheet_row(sheet):
+    if sheet == xlsx.CSV_SHEET:
+        return ('sheet', None, "CSV files have no sheets")
+    return ('sheet', sheet or None)
+
+
 def _input_rows(params):
     return [
         ('dyad_folder', _base_name(params.get('selected_dyad_dir'))),
         ('file_a', _base_name(params.get('input_file_a'))),
         ('file_b', _base_name(params.get('input_file_b'))),
-        ('sheet', params.get('selected_sheet') or None),
+        _sheet_row(params.get('selected_sheet')),
         ('column', params.get('selected_column') or None),
     ]
 
@@ -159,9 +166,9 @@ def _dfa_per_lag_sheet(dfa_windows):
     return {'title': 'dfa_per_lag', 'columns': ['lag', 'alpha'], 'rows': [[d['lag'], d['alpha']] for d in per_lag]}
 
 
-def export_wxcorr_data(file_path, params):
+def export_wxcorr_data(file_path, params, file_format=xlsx.XLSX):
     """
-    Writes the windowed correlation of one dyad. params has 'config' (analysis.AnalysisConfig), the signals,
+    Writes the windowed correlation of one dyad, as xlsx or CSV (xlsx.write_tables). params has 'config' (analysis.AnalysisConfig), the signals,
     'wxcorr', the file names, and optionally 'sampling_rate', 'selected_sheet', 'selected_column', 'dfa_signals',
     'dfa_windows' and 'stationarity' (stationarity.signal_stationarity).
     """
@@ -177,17 +184,18 @@ def export_wxcorr_data(file_path, params):
         *_kpss_window_rows(params.get('stationarity')),
     ])
     stationarity = params.get('stationarity') or {'p_a': [None] * len(wxcorr), 'p_b': [None] * len(wxcorr)}
-    xlsx.write_tables(file_path, [
+    return xlsx.write_tables(file_path, [
         metadata,
         _windows_sheet(wxcorr, stationarity),
         _correlations_sheet(wxcorr, _min_lag(config)),
         _signals_sheet(params, config),
         _dfa_per_lag_sheet(params.get('dfa_windows')),
         methods_sheet(correlation_text(config, params.get('sampling_rate'))),
-    ])
+    ], file_format)
 
 
-def export_avg_wxcorr_data(file_path, avg_wxcorr, n_dyads, params, window_counts=None, batch=False):
+def export_avg_wxcorr_data(file_path, avg_wxcorr, n_dyads, params, window_counts=None, batch=False,
+                           file_format=xlsx.XLSX):
     """
     Writes a group average (from average_wxcorr_matrices). params are the analysis parameters, as for
     AnalysisConfig.from_params. window_counts are the numbers of windows of the averaged dyads. batch says that it
@@ -205,15 +213,15 @@ def export_avg_wxcorr_data(file_path, avg_wxcorr, n_dyads, params, window_counts
                                               "the shortest dyad; later windows of longer dyads are left out"),
         *counts,
     ])
-    xlsx.write_tables(file_path, [
+    return xlsx.write_tables(file_path, [
         metadata,
         _windows_sheet(avg_wxcorr),
         _correlations_sheet(avg_wxcorr, _min_lag(config)),
         methods_sheet(correlation_text(config, params.get('sampling_rate'), batch=batch, group_average=True)),
-    ])
+    ], file_format)
 
 
-def export_sxcorr_data(file_path, params):
+def export_sxcorr_data(file_path, params, file_format=xlsx.XLSX):
     """Writes the standard correlation of one dyad. params as for export_wxcorr_data, with 'sxcorr'."""
     config = params['config']
     metadata = _metadata_sheet([
@@ -227,8 +235,9 @@ def export_sxcorr_data(file_path, params):
     ])
     correlations = {'title': 'correlations', 'columns': ['lag', 'correlation'],
                     'rows': [[lag, r] for lag, r in zip(params['sxcorr']['lags'], params['sxcorr']['corr'])]}
-    xlsx.write_tables(file_path, [metadata, correlations, _signals_sheet(params, config),
-                                  methods_sheet(correlation_text(config, params.get('sampling_rate')))])
+    return xlsx.write_tables(file_path, [metadata, correlations, _signals_sheet(params, config),
+                                         methods_sheet(correlation_text(config, params.get('sampling_rate')))],
+                             file_format)
 
 
 # ---------------------------------------------------------------------------
@@ -290,7 +299,7 @@ def summary_values(corr_data, config, dfa_signals, dfa_windows, stationarity):
     return values
 
 
-def export_batch_summary(file_path, rows, params):
+def export_batch_summary(file_path, rows, params, file_format=xlsx.XLSX):
     """
     Writes the batch summary: 'dyads' with one row per dyad folder (dicts with the keys of summary_columns, missing
     ones empty), 'metadata' with the settings, and 'columns' with what each column means.
@@ -309,7 +318,7 @@ def export_batch_summary(file_path, rows, params):
     metadata = _metadata_sheet([
         ('analysis', WINDOWED_ANALYSIS if config.windowed else STANDARD_ANALYSIS),
         ('input_folder', params.get('batch_input_folder') or None),
-        ('sheet', params.get('selected_sheet') or None),
+        _sheet_row(params.get('selected_sheet')),
         ('column', params.get('selected_column_a') or None),
         *_signal_rows(config, params.get('sampling_rate')),
         *settings,
@@ -317,12 +326,12 @@ def export_batch_summary(file_path, rows, params):
         ('dyads_ok', len(rows) - failed),
         ('dyads_failed', failed),
     ])
-    xlsx.write_tables(file_path, [
+    return xlsx.write_tables(file_path, [
         {'title': 'dyads', 'columns': columns, 'rows': [[row.get(column) for column in columns] for row in rows]},
         metadata,
         {'title': 'columns', 'columns': ['column', 'description'], 'rows': descriptions},
         methods_sheet(correlation_text(config, params.get('sampling_rate'), batch=True)),
-    ])
+    ], file_format)
 
 
 # ---------------------------------------------------------------------------
@@ -397,7 +406,7 @@ def _surrogate_metadata(params, input_dir, result):
                  ('surrogate_sd', float(np.nanstd(null_values)), "their standard deviation")]
     rows += [
         ('input_folder', input_dir),
-        ('sheet', params.get('selected_sheet') or None),
+        _sheet_row(params.get('selected_sheet')),
         ('column', params.get('selected_column_a') or None),
         *_settings_rows(params),
         ('seed', result.seed),
@@ -408,14 +417,14 @@ def _surrogate_metadata(params, input_dir, result):
         rows += [('surrogate_sets', result.n_surrogates), _count_row('different_sets_possible', result.n_sets_possible)]
     rows += [
         ('real_dyads_used', len(result.real_values)),
-        ('skipped', len(result.failures), "dyads or pairs without a value, see sheet 'skipped'"),
+        ('skipped', len(result.failures), "dyads or pairs without a value, see table 'skipped'"),
     ]
     if result.method in (REPAIRED, WELCH):
         rows += [
             ('random_pairs_possible', result.n_pairs_possible, "pairs of people from different dyads"),
             ('random_pairs_used', result.n_pairs_used,
              "pairs drawn more than once count again" if welch else "each possible pair, once"),
-            ('files_left_out', len(result.left_out_files or []), "see sheet 'files_left_out'"),
+            ('files_left_out', len(result.left_out_files or []), "see table 'files_left_out'"),
         ]
     if result.method == BLOCKS:
         rows += [
@@ -481,16 +490,17 @@ def export_surrogate_figure(file_path, result):
     save_figure_to_png(_figure(result), file_path)
 
 
-def _export_welch_group_averages(file_path, params, result):
+def _export_welch_group_averages(file_path, params, result, file_format):
     """Welch, as in earlier versions: the group averages of the real dyads and the random pairs, next to the file."""
-    base = os.path.splitext(file_path)[0]
+    base = xlsx.output_base(file_path)
     for name, average, n_averaged, window_counts in (
         ("real_pairs", result.avg_wxcorr_real, len(result.real_values), result.window_counts_real),
         ("random_pairs", result.avg_wxcorr_surrogates, result.n_pairs_used, result.window_counts_surrogates),
     ):
         if not average:
             continue
-        export_avg_wxcorr_data(f"{base}_avg_{name}.xlsx", average, n_averaged, params, window_counts)
+        export_avg_wxcorr_data(f"{base}_avg_{name}.{file_format}", average, n_averaged, params, window_counts,
+                               file_format=file_format)
         fig = plot_windowed_cross_correlation(
             wxc_data=average, signal_a=[], signal_b=[], window_size=params['window_size'], max_lag=params['max_lag'],
             step_size=params['step_size'], show_sigmoid_correlations=params.get('sigmoid_correlations', False),
@@ -500,10 +510,10 @@ def _export_welch_group_averages(file_path, params, result):
         save_figure_to_png(fig, f"{base}_avg_{name}.png")
 
 
-def export_surrogate_result(file_path, params, input_dir, result):
+def export_surrogate_result(file_path, params, input_dir, result, file_format=xlsx.XLSX):
     """
-    Writes a surrogates.SurrogateResult to file_path, as the tables listed above. For Welch with windowed
-    correlation, the group averages of the real dyads and the random pairs are written next to it.
+    Writes a surrogates.SurrogateResult to file_path, as the tables listed above, as xlsx or CSV. For Welch with
+    windowed correlation, the group averages of the real dyads and the random pairs are written next to it.
     """
     sheets = [_surrogate_metadata(params, input_dir, result)]
     if result.method != WELCH:
@@ -517,6 +527,6 @@ def export_surrogate_result(file_path, params, input_dir, result):
     config = AnalysisConfig.from_params(params)
     sheets.append(methods_sheet(correlation_text(config, params.get('sampling_rate')),
                                 surrogate_text(config, params.get('sampling_rate'), result)))
-    xlsx.write_tables(file_path, sheets)
+    xlsx.write_tables(file_path, sheets, file_format)
     if result.method == WELCH and params['checkbox_windowed_xcorr']:
-        _export_welch_group_averages(file_path, params, result)
+        _export_welch_group_averages(file_path, params, result, file_format)

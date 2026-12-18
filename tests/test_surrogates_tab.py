@@ -11,6 +11,7 @@ import pytest
 import callbacks
 import corr_plot
 import gui_updates
+from gui_updates import SURROGATE_EXPORT_BUTTONS
 import plot
 import surrogates
 from analysis import AnalysisConfig
@@ -524,8 +525,7 @@ def test_nothing_to_export_before_a_run(run, monkeypatch):
 
 @pytest.fixture
 def export_widgets(tab, monkeypatch):
-    widgets = {'label_surrogate_result': FakeWidget(), 'button_export_surrogate_data': FakeWidget(),
-               'button_export_surrogate_plot': FakeWidget()}
+    widgets = {'label_surrogate_result': FakeWidget(), **{key: FakeWidget() for key in SURROGATE_EXPORT_BUTTONS}}
     monkeypatch.setattr(gui_updates, "_w", widgets)
     return widgets
 
@@ -535,6 +535,7 @@ def export_widgets(tab, monkeypatch):
     ("Last run: in, seed 7.", False, "", True),
     ("Last run: in, seed 7.", True, "", False),             # a new result is on its way
     ("Last run: in, seed 7.", False, "surrogate data", False),
+    ("Last run: in, seed 7.", False, "surrogate csv", False),
     ("Last run: in, seed 7.", False, "surrogate plot", False),
 ])
 def test_export_button_needs_a_result(tab, export_widgets, result_text, running, exporting, enabled):
@@ -542,18 +543,20 @@ def test_export_button_needs_a_result(tab, export_widgets, result_text, running,
     tab.val_job_running.set(running)
     tab.val_exporting.set(exporting)
     gui_updates.update_surrogate_export()
-    for key in ('button_export_surrogate_data', 'button_export_surrogate_plot'):
+    for key in SURROGATE_EXPORT_BUTTONS:
         assert export_widgets[key].state == ("normal" if enabled else "disabled")
     assert export_widgets['label_surrogate_result'].text == (result_text or gui_updates.NO_SURROGATE_RESULT_TEXT)
 
 
 @pytest.mark.parametrize("kind, busy, idle", [
     ("surrogate data", 'button_export_surrogate_data', 'button_export_surrogate_plot'),
-    ("surrogate plot", 'button_export_surrogate_plot', 'button_export_surrogate_data'),
+    ("surrogate csv", 'button_export_surrogate_csv', 'button_export_surrogate_data'),
+    ("surrogate plot", 'button_export_surrogate_plot', 'button_export_surrogate_csv'),
 ])
 def test_export_button_is_busy_while_writing_and_back_afterwards(tab, monkeypatch, kind, busy, idle):
-    texts = (('button_export_data', 'Export XLSX'), ('button_export_plot', 'Export Plots'),
-             ('button_export_surrogate_data', 'Export XLSX'), ('button_export_surrogate_plot', 'Export PNG'))
+    texts = (('button_export_data', 'XLSX'), ('button_export_csv', 'CSV'), ('button_export_plot', 'Plots'),
+             ('button_export_surrogate_data', 'XLSX'), ('button_export_surrogate_csv', 'CSV'),
+             ('button_export_surrogate_plot', 'Plots'))
     buttons = {key: FakeWidget(toplevel=FakeWidget(), text=text) for key, text in texts}
     monkeypatch.setattr(gui_updates, "_w", {**buttons, 'label_surrogate_result': FakeWidget()})
     monkeypatch.setattr(gui_updates, "_export_button_texts", {})
@@ -565,5 +568,5 @@ def test_export_button_is_busy_while_writing_and_back_afterwards(tab, monkeypatc
     assert buttons[idle].state == "disabled" and buttons[idle].text != "Exporting..."
     tab.val_exporting.set("")
     gui_updates.update_export_busy()
-    assert {key: (buttons[key].text, buttons[key].state) for key, _ in texts[2:]} == {
-        key: (text, "normal") for key, text in texts[2:]}
+    assert {key: (buttons[key].text, buttons[key].state) for key, _ in texts[3:]} == {
+        key: (text, "normal") for key, text in texts[3:]}

@@ -30,11 +30,11 @@ def test_export_ready_depends_on_the_active_correlation_type(
 
 
 @pytest.mark.parametrize("sx_valid, expected_state", [(True, "normal"), (False, "disabled")])
-def test_both_export_buttons_follow_export_ready(fake_state, monkeypatch, sx_valid, expected_state):
+def test_all_export_buttons_follow_export_ready(fake_state, monkeypatch, sx_valid, expected_state):
     fake_state.val_checkbox_windowed_xcorr.set(False)
     fake_state.val_INPUT_DATA_VALID.set(True)
     fake_state.val_CORRELATION_SETTINGS_VALID_SXC.set(sx_valid)
-    buttons = {'button_export_data': FakeWidget(), 'button_export_plot': FakeWidget()}
+    buttons = {key: FakeWidget() for key in gui_updates.CORRELATION_EXPORT_BUTTONS}
     monkeypatch.setattr(gui_updates, "_w", buttons)
 
     gui_updates.update_active_state_export_button()
